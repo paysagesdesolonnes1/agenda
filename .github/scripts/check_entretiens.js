@@ -20,7 +20,7 @@ async function run() {
   const aRelancer = [];
 
   clients.forEach(client => {
-    if (!client.entretien) return;
+    if (String(client.entretien).toLowerCase() !== 'true') return;
 
     const ivsClient = interventions.filter(iv =>
       iv.client_id === client.id && iv.statut !== 'annule'
