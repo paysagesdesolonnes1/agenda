@@ -1549,7 +1549,13 @@ function sauvegarderNotes() {
 function ouvrirContrats() {
   var container = document.getElementById('contenuContrats');
   var clients = DB.clients.filter(function(c) { return c.entretien === true || c.entretien === 'true'; });
-  clients.sort(function(a, b) { return (a.nom||'').localeCompare(b.nom||''); });
+  clients.sort(function(a, b) {
+  var purger = function(s) {
+    return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+      .replace(/^(le|la|les|l')\s+/i, '');
+  };
+  return purger(a.nom).localeCompare(purger(b.nom), 'fr');
+});
   if (!clients.length) {
     container.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:20px;">Aucun client avec entretien à l\'année.</p>';
   } else {
