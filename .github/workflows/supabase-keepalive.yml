@@ -2,7 +2,7 @@ name: Supabase Keep Alive - Agenda
 
 on:
   schedule:
-    - cron: '0 8 * * 1,4'
+    - cron: '0 0 * * *'  # Tous les jours à minuit UTC (2h du matin en France)
   workflow_dispatch:
 
 jobs:
@@ -11,8 +11,11 @@ jobs:
     steps:
       - name: Ping Supabase
         run: |
-          curl -s -o /dev/null -w "%{http_code}" \
-            -X GET \
-            "https://bflforeyyvfapbfqnizw.supabase.co/rest/v1/clients?select=id&limit=1" \
+          response=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://bflforeyyvfapbfqnizw.supabase.co/rest/v1/" \
             -H "apikey: ${{ secrets.SUPABASE_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_KEY }}"
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_KEY }}")
+          if [ "$response" != "200" ]; then
+            echo "Erreur : Supabase a retourné le code $response"
+            exit 1
+          fi
