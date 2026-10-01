@@ -1,5 +1,5 @@
 name: Rappel entretiens à l'année
-
+ 
 on:
   schedule:
     - cron: '0 7 * * 1'   # Chaque lundi à 7h UTC (8h heure de Paris)
