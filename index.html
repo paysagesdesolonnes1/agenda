@@ -551,7 +551,13 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 <div class="overlay" id="overlayContrats">
   <div class="modal">
     <h3>🌿 Entretiens à l'année</h3>
-    <div id="contenuContrats" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+    <select id="triContrats" onchange="ouvrirContrats()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:14px;margin-top:8px;">
+      <option value="az">Trier : A → Z</option>
+      <option value="za">Trier : Z → A</option>
+      <option value="recent">Trier : intervention la plus récente</option>
+      <option value="ancien">Trier : intervention la plus ancienne</option>
+    </select>
+    <div id="contenuContrats" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
     <div class="modal-actions">
       <button class="btn" onclick="document.getElementById('overlayContrats').classList.remove('open')">Fermer</button>
     </div>
@@ -1548,28 +1554,49 @@ function sauvegarderNotes() {
 
 function ouvrirContrats() {
   var container = document.getElementById('contenuContrats');
-  var clients = DB.clients.filter(function(c) { return c.entretien === true || c.entretien === 'true'; });
-  clients.sort(function(a, b) {
+  var tri = document.getElementById('triContrats').value;
+
   var purger = function(s) {
     return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
       .replace(/^(le|la|les|l')\s+/i, '');
   };
-  return purger(a.nom).localeCompare(purger(b.nom), 'fr');
-});
-  if (!clients.length) {
+
+  // On prépare une liste {client, derniere} sans modifier les objets clients
+  // (sinon les champs temporaires partiraient dans Supabase)
+  var liste = DB.clients
+    .filter(function(c) { return c.entretien === true || c.entretien === 'true'; })
+    .map(function(c) {
+      var ivs = DB.interventions
+        .filter(function(iv) { return iv.clientId === c.id && iv.date; })
+        .sort(function(a, b) { return b.date.localeCompare(a.date); });
+      return { c: c, derniere: ivs[0] || null };
+    });
+
+  liste.sort(function(a, b) {
+    if (tri === 'az') return purger(a.c.nom).localeCompare(purger(b.c.nom), 'fr');
+    if (tri === 'za') return purger(b.c.nom).localeCompare(purger(a.c.nom), 'fr');
+    // Tri par date : les clients sans intervention vont toujours à la fin
+    if (!a.derniere && !b.derniere) return 0;
+    if (!a.derniere) return 1;
+    if (!b.derniere) return -1;
+    return tri === 'recent'
+      ? b.derniere.date.localeCompare(a.derniere.date)
+      : a.derniere.date.localeCompare(b.derniere.date);
+  });
+
+  if (!liste.length) {
     container.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:20px;">Aucun client avec entretien à l\'année.</p>';
   } else {
-    container.innerHTML = clients.map(function(c) {
-      var ivs = DB.interventions.filter(function(iv) { return iv.clientId === c.id; });
-      ivs.sort(function(a, b) { return b.date.localeCompare(a.date); });
-      var derniere = ivs[0];
-      var infoDerniere = derniere ? '📅 ' + fmtFr(derniere.date) + ' — ' + (derniere.taches && derniere.taches.length ? derniere.taches.join(', ') : '—') : 'Aucune intervention';
-      return '<div class="iv-item" style="max-width:100%;margin:0" onclick="document.getElementById(\'overlayContrats\').classList.remove(\'open\');afficherFiche(\''+c.id+'\')"><div style="flex:1"><div style="font-weight:600">' + c.nom + (c.prenom ? ' ' + c.prenom : '') + '</div><div style="font-size:12px;color:var(--texte-s);margin-top:3px">' + infoDerniere + '</div></div></div>';
+    container.innerHTML = liste.map(function(e) {
+      var c = e.c, derniere = e.derniere;
+      var infoDerniere = derniere
+        ? '📅 ' + fmtFr(derniere.date) + ' — ' + (derniere.taches && derniere.taches.length ? derniere.taches.join(', ') : '—')
+        : 'Aucune intervention';
+      return '<div class="iv-item" style="max-width:100%;margin:0" onclick="document.getElementById(\'overlayContrats\').classList.remove(\'open\');afficherFiche(\'' + c.id + '\')"><div style="flex:1"><div style="font-weight:600">' + c.nom + (c.prenom ? ' ' + c.prenom : '') + '</div><div style="font-size:12px;color:var(--texte-s);margin-top:3px">' + infoDerniere + '</div></div></div>';
     }).join('');
   }
   document.getElementById('overlayContrats').classList.add('open');
 }
-
 function ouvrirListeDevisAcceptes() {
   var container = document.getElementById('contenuListeDevis');
   var totalTrouve = 0; var html = '';
