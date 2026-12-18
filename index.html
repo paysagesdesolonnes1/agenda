@@ -289,7 +289,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .bandeau-equipe:empty { display:none; }
 .bandeau-equipe b { font-weight:600; color:var(--texte); }
 .be-sep { color:var(--gris-m); }
-.eq-jour { font-size:10px; color:var(--texte-s); font-weight:500; margin-top:2px; cursor:help; }
+.eq-jour { font-size:10px; color:var(--vert); font-weight:600; margin-top:3px; cursor:help; line-height:1.25; padding:0 2px; overflow-wrap:anywhere; }
 .eq-jour.manque { color:var(--brun); font-weight:700; }
 @media (max-width: 640px) { .bandeau-equipe { margin:0 6px 6px; font-size:11px; } }
 .cal-ecole { max-width:600px; margin:0 auto 16px; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:10px 12px; }
@@ -1825,12 +1825,18 @@ function personnelTrie() {
 
 // --- Dans l'agenda : petit compteur sous chaque jour ---
 function eqJourHtml(ds) {
-  if (!DB.personnel.length) return '';
-  if (new Date(ds + 'T00:00:00').getDay() === 0) return '';
-  var absents = [];
-  personnelTrie().forEach(function(p) { var a = absenceDuJour(p, ds); if (a) absents.push(typeAbs(a.type).ic + ' ' + nomCourt(p)); });
-  var titre = absents.length ? 'Absents : ' + absents.join(', ') : "Toute l'équipe est là";
-  return '<div class="eq-jour' + (absents.length ? ' manque' : '') + '" title="' + escAttr(titre) + '" onclick="event.stopPropagation();showToast(this.title)">👥 ' + (DB.personnel.length - absents.length) + '/' + DB.personnel.length + '</div>';
+  // Noms des apprentis et ouvriers présents (sans les cogérants), du lundi au vendredi
+  var equipe = personnelTrie().filter(function(p) { return p.role !== 'gerant'; });
+  if (!equipe.length) return '';
+  var j = new Date(ds + 'T00:00:00').getDay();
+  if (j === 0 || j === 6) return '';
+  var presents = [], absents = [];
+  equipe.forEach(function(p) {
+    var a = absenceDuJour(p, ds);
+    if (a) absents.push(typeAbs(a.type).ic + ' ' + nomCourt(p)); else presents.push(nomCourt(p));
+  });
+  var titre = 'Présents : ' + (presents.join(', ') || 'personne') + (absents.length ? ' — Absents : ' + absents.join(', ') : '');
+  return '<div class="eq-jour' + (presents.length ? '' : ' manque') + '" title="' + escAttr(titre) + '" onclick="event.stopPropagation();showToast(this.title)">' + (presents.length ? presents.join(', ') : 'Personne') + '</div>';
 }
 
 // --- Dans l'agenda : une ligne discrète pour la semaine ---
