@@ -279,15 +279,21 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 #loginScreen h2 { font-size: 1.2rem; color: #5c7c32; font-weight: 700; }
 #loginScreen input { padding: 10px 14px; border: 1px solid #D3D1C7; border-radius: 8px; font-size: 15px; width: 240px; text-align: center; }
 #loginScreen button { padding: 10px 24px; background: #539d15; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.compteur { display:flex; align-items:center; border:1px solid var(--border); border-radius:7px; overflow:hidden; background:white; }
+.compteur button { width:40px; height:36px; border:none; background:var(--gris-c); font-size:18px; cursor:pointer; color:var(--texte); flex-shrink:0; }
+.compteur button:active { background:var(--vert-c); color:var(--vert); }
+.fg .compteur input { border:none; border-radius:0; text-align:center; padding:8px 0; min-width:0; flex:1; -moz-appearance:textfield; }
+.compteur input::-webkit-outer-spin-button, .compteur input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.cr-equipe { font-size:10px; font-weight:600; color:var(--texte-s); }
 #loginScreen .err { color: #A32D2D; font-size: 13px; display: none; }
   
 </style>
 </head>
 <body>
- <div id="loginScreen">
+ <div id="loginScreen" style="display:none">
   <div style="font-size: 2rem;">🌿</div>
   <h2>Paysages des Olonnes</h2>
-  <input type="email" id="loginEmail" placeholder="Votre email" style="margin-bottom: 8px;">
+  <input type="email" id="loginEmail" placeholder="Votre email" style="margin-bottom: 8px;" onkeydown="if(event.key==='Enter')document.getElementById('loginInput').focus()">
   <input type="password" id="loginInput" placeholder="Mot de passe" onkeydown="if(event.key==='Enter')verifierConnexion()">
   <button onclick="verifierConnexion()">Se connecter</button>
   <div class="err" id="loginErr">Identifiants incorrects.</div>
@@ -396,6 +402,10 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
       <button class="btn btn-vert btn-sm" onclick="ajouterCollab()">Ajouter</button>
     </div>
   </div>
+  <div class="param-s">
+    <h3>Compte</h3>
+    <button class="btn btn-rouge" onclick="seDeconnecter()">Se déconnecter</button>
+  </div>
 </div>
 
 <div class="overlay" id="overlayC">
@@ -436,6 +446,24 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
       <div class="fg">
         <label>Heure fin</label>
         <input type="time" id="inputHFin" onchange="majDureeCreneau()">
+      </div>
+    </div>
+    <div class="fr2">
+      <div class="fg">
+        <label>Ouvriers</label>
+        <div class="compteur">
+          <button type="button" onclick="ajusterCompteur('inputNbOuvriers',-1)">−</button>
+          <input type="number" id="inputNbOuvriers" min="0" inputmode="numeric" value="0">
+          <button type="button" onclick="ajusterCompteur('inputNbOuvriers',1)">+</button>
+        </div>
+      </div>
+      <div class="fg">
+        <label>Apprentis</label>
+        <div class="compteur">
+          <button type="button" onclick="ajusterCompteur('inputNbApprentis',-1)">−</button>
+          <input type="number" id="inputNbApprentis" min="0" inputmode="numeric" value="0">
+          <button type="button" onclick="ajusterCompteur('inputNbApprentis',1)">+</button>
+        </div>
       </div>
     </div>
     <div class="fg">
@@ -568,22 +596,11 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 
 <script>
 
-var MDP = 'pdo2025'; // ← change ici
-
-function verifierMdp() {
-  var val = document.getElementById('loginInput').value;
-  if (val === MDP) {
-    localStorage.setItem('pdo_auth', btoa(MDP));
-    document.getElementById('loginScreen').style.display = 'none';
-    demarrer();
-  } else {
-    document.getElementById('loginErr').style.display = 'block';
-    document.getElementById('loginInput').value = '';
-    document.getElementById('loginInput').focus();
-  }
-}
-
+// Démarrage (une seule fois, même si plusieurs choses l'appellent)
+var demarre = false;
 function demarrer() {
+  if (demarre) return;
+  demarre = true;
   loadLocal();
   renderAgenda();
   if (DB.supabaseUrl && DB.supabaseKey) { syncMaintenant(); }
@@ -591,7 +608,7 @@ function demarrer() {
   calculerRappels();
   setInterval(calculerRappels, 60000);
 }
-  
+
 // ══════════════════════════════════════
 //  ÉTAT GLOBAL
 // ══════════════════════════════════════
@@ -643,10 +660,14 @@ function getNumSemaine(d) {
   var week1 = new Date(date.getFullYear(), 0, 4);
   return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
 }
+function hm(h) { if (!h) return ''; if (h.indexOf('T') >= 0) h = h.split('T')[1]; return h.substring(0, 5); }
+function plage(iv) { return hm(iv.heureDebut) + (iv.heureFin ? '–' + hm(iv.heureFin) : ''); }
+function escAttr(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;'); }
 function genId() { return Date.now().toString(36)+Math.random().toString(36).substr(2,5); }
 var JOURS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 var MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-var HEURES=[7,8,9,10,11,12,13,14,15,16,17,18];
+var H_DEBUT = 6, H_FIN = 19; // planning de 6h à 19h
+var HEURES = []; for (var hh = H_DEBUT; hh < H_FIN; hh++) HEURES.push(hh);
 
 function normAlpha(s) { return s.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')[0]||'#'; }
 function showToast(msg) { var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2800); }
@@ -751,7 +772,7 @@ function renderAgenda() {
         var info = colonnes[iv.id] || { col: 0, nbCols: 1 };
         var largeurPct = 98 / info.nbCols;
         var leftPct = 1 + info.col * largeurPct;
-        body += '<div class="creneau ' + st + '" style="top:' + topPx + 'px; height:' + hauteurPx + 'px; left:' + leftPct + '%; width:' + largeurPct + '%;" onclick="event.stopPropagation();ouvrirCreneau(\'' + iv.id + '\')" title="' + (iv.taches || []).join(', ') + '"><div class="cr-nom">' + (iv.heureDebut || '') + ' ' + nom + '</div><div class="cr-taches">' + (iv.taches || []).join(', ') + '</div></div>';
+        body += '<div class="creneau ' + st + '" style="top:' + topPx + 'px; height:' + hauteurPx + 'px; left:' + leftPct + '%; width:' + largeurPct + '%;" onclick="event.stopPropagation();ouvrirCreneau(\'' + iv.id + '\')" title="' + escAttr(plage(iv) + ' ' + nom + ' — ' + (iv.taches || []).join(', ') + (equipeTxt(iv) ? ' — ' + equipeTxt(iv) : '')) + '"><div class="cr-nom">' + plage(iv) + ' ' + nom + '</div><div class="cr-taches">' + (iv.taches || []).join(', ') + '</div>' + (equipeTxt(iv) ? '<div class="cr-equipe">👷 ' + equipeTxt(iv) + '</div>' : '') + '</div>';
       });
       body += '</div>';
     });
@@ -821,7 +842,7 @@ function renderJour() {
   grid.style.borderRadius = '0 0 var(--radius) var(--radius)';
   grid.style.borderTop = 'none';
   var hourCol = '<div class="m-grid-hour-col">';
-  for(var h=7; h<=19; h++) { hourCol += '<div class="m-grid-hour-label">' + h + 'h</div>'; }
+  for(var h=H_DEBUT; h<H_FIN; h++) { hourCol += '<div class="m-grid-hour-label">' + h + 'h</div>'; }
   hourCol += '</div>';
   grid.innerHTML += hourCol;
   for (var i = 0; i < 3; i++) {
@@ -830,7 +851,7 @@ function renderJour() {
     var dayCol = document.createElement('div');
     dayCol.className = 'm-grid-day-col';
     var colContent = '';
-    for(var h=7; h<=19; h++) { colContent += '<div style="height:50px; border-bottom:1px solid #f9f9f9; box-sizing:border-box;" onclick="ouvrirNouveauCreneau(\''+dStr+'\', \''+h+':00\')"></div>'; }
+    for(var h=H_DEBUT; h<H_FIN; h++) { colContent += '<div style="height:50px; border-bottom:1px solid #f9f9f9; box-sizing:border-box;" onclick="ouvrirNouveauCreneau(\''+dStr+'\', \''+h+':00\')"></div>'; }
     var ivsJour = DB.interventions.filter(function(iv) { return fmt(iv.date) === dStr && matchRecherche(iv); });
     var colsInfo = calculerColonnes(ivsJour, 50);
     ivsJour.forEach(function(iv) {
@@ -839,12 +860,12 @@ function renderJour() {
       var statutClass = iv.statut || 'planifie';
       var mDeb = heure2min(iv.heureDebut);
       var mFin = heure2min(iv.heureFin) || (mDeb + 60);
-      var top = ((mDeb - 420) / 60) * 50;
+      var top = ((mDeb - H_DEBUT * 60) / 60) * 50;
       var hauteur = ((mFin - mDeb) / 60) * 50 - 2;
       var info = colsInfo[iv.id] || { col: 0, nbCols: 1 };
       var largeurPct = 100 / info.nbCols;
       var leftPct = info.col * largeurPct;
-      colContent += '<div class="m-creneau ' + statutClass + '" style="top:'+top+'px; height:'+hauteur+'px; width:'+(largeurPct - 2)+'%; left:'+leftPct+'%;" onclick="event.stopPropagation();ouvrirCreneau(\''+iv.id+'\')"><b>' + nom + '</b><div style="font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (iv.taches||[]).join(', ') + '</div></div>';
+      colContent += '<div class="m-creneau ' + statutClass + '" style="top:'+top+'px; height:'+hauteur+'px; width:'+(largeurPct - 2)+'%; left:'+leftPct+'%;" onclick="event.stopPropagation();ouvrirCreneau(\''+iv.id+'\')"><b>' + nom + '</b><div style="font-size:9px;font-weight:600">' + plage(iv) + '</div><div style="font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (iv.taches||[]).join(', ') + '</div>' + (equipeTxt(iv) ? '<div style="font-size:9px;white-space:nowrap;overflow:hidden">👷 ' + equipeTxt(iv) + '</div>' : '') + '</div>';
     });
     dayCol.innerHTML = colContent;
     grid.appendChild(dayCol);
@@ -866,6 +887,34 @@ function renderAgendaMobile() {
 // ══════════════════════════════════════
 //  MODAL CRÉNEAU
 // ══════════════════════════════════════
+function ajusterCompteur(id, delta) {
+  var el = document.getElementById(id);
+  var v = parseInt(el.value, 10) || 0;
+  el.value = Math.max(0, v + delta);
+}
+function lireCompteur(id) {
+  var v = parseInt(document.getElementById(id).value, 10);
+  return (isNaN(v) || v < 0) ? 0 : v;
+}
+function equipeTxt(iv) {
+  var p = [];
+  if (iv.nbOuvriers) p.push(iv.nbOuvriers + ' ouv.');
+  if (iv.nbApprentis) p.push(iv.nbApprentis + ' app.');
+  return p.join(' · ');
+}
+// Garde la durée du créneau quand on change l'heure de début
+var dureeCreneauMin = 60;
+function majDureeCreneau() {
+  var a = document.getElementById('inputHDeb').value, b = document.getElementById('inputHFin').value;
+  if (a && b && heure2min(b) > heure2min(a)) dureeCreneauMin = heure2min(b) - heure2min(a);
+}
+function decalerHeureFin() {
+  var a = document.getElementById('inputHDeb').value;
+  if (!a) return;
+  var m = Math.min(heure2min(a) + dureeCreneauMin, 23 * 60 + 59);
+  document.getElementById('inputHFin').value = ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+}
+
 function ouvrirNouveauCreneau(dateStr, heure) {
   creneauCourant=null; tachesCreneau=[]; clientSel=null;
   document.getElementById('modalCTitre').textContent='Nouveau créneau';
@@ -879,6 +928,9 @@ function ouvrirNouveauCreneau(dateStr, heure) {
   var h = (parseInt(t[0], 10) + 1) % 24;
   var hFin = (h < 10 ? '0' + h : h) + ':' + t[1];
   document.getElementById('inputHFin').value = hFin;
+  dureeCreneauMin = 60;
+  document.getElementById('inputNbOuvriers').value = 0;
+  document.getElementById('inputNbApprentis').value = 0;
   document.getElementById('inputLieu').value='';
   document.getElementById('inputNote').value='';
   document.getElementById('fgStatut').style.display='block';
@@ -902,6 +954,9 @@ function ouvrirCreneau(id) {
   document.getElementById('inputHDeb').value=iv.heureDebut||'';
   document.getElementById('inputHFin').value=iv.heureFin||'';
   document.getElementById('inputLieu').value=iv.lieu||'';
+  document.getElementById('inputNbOuvriers').value=iv.nbOuvriers||0;
+  document.getElementById('inputNbApprentis').value=iv.nbApprentis||0;
+  majDureeCreneau();
   document.getElementById('inputNote').value=iv.note||'';
   document.getElementById('inputStatut').value=iv.statut||'planifie';
   document.getElementById('fgStatut').style.display='block';
@@ -978,6 +1033,8 @@ function sauvegarderCreneau(statutForce, enchainer){
   iv.lieu=document.getElementById('inputLieu').value;
   iv.note=document.getElementById('inputNote').value;
   iv.collab=document.getElementById('inputCollab').value;
+  iv.nbOuvriers=lireCompteur('inputNbOuvriers');
+  iv.nbApprentis=lireCompteur('inputNbApprentis');
   iv.statut=statutForce||document.getElementById('inputStatut').value||'planifie';
   if(creneauCourant){var idx=DB.interventions.findIndex(function(x){return x.id===iv.id;});DB.interventions[idx]=iv;}
   else DB.interventions.push(iv);
@@ -999,7 +1056,7 @@ function marquerTermine(){sauvegarderCreneau('termine');}
 function supprimerCreneau(){
   if(!creneauCourant||!confirm('Supprimer ce créneau ?')) return;
   DB.interventions=DB.interventions.filter(function(x){return x.id!==creneauCourant.id;});
-  fermerModalC(); renderAgenda();
+  saveLocal(); fermerModalC(); renderAgenda();
   syncDelete('intervention',creneauCourant.id);
   showToast('Créneau supprimé.');
 }
@@ -1078,10 +1135,12 @@ function afficherFiche(id, noHistory) {
   var anneesMap = {};
   ivs.forEach(function(iv) {
     var annee = (iv.date || "Sans date").substring(0, 4);
-    if (!anneesMap[annee]) anneesMap[annee] = { interventions: [], totalH: 0, taches: {} };
+    if (!anneesMap[annee]) anneesMap[annee] = { interventions: [], totalH: 0, hh: 0, taches: {} };
     var dur = duree(iv.heureDebut, iv.heureFin);
     anneesMap[annee].interventions.push(iv);
     anneesMap[annee].totalH += dur;
+    var pers = (iv.nbOuvriers || 0) + (iv.nbApprentis || 0);
+    if (pers > 0) anneesMap[annee].hh += dur * pers;
     (iv.taches || []).forEach(function(t) {
       if (!anneesMap[annee].taches[t]) anneesMap[annee].taches[t] = { count: 0, h: 0 };
       anneesMap[annee].taches[t].count++; anneesMap[annee].taches[t].h += dur;
@@ -1098,6 +1157,7 @@ function afficherFiche(id, noHistory) {
     statsGlobalHtml += '<div class="stats-row">';
     statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+data.interventions.length+'</div><div class="stat-lab">interv.</div></div>';
     statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+data.totalH.toFixed(1)+'h</div><div class="stat-lab">total heures</div></div>';
+    if (data.hh > 0) statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+data.hh.toFixed(1)+'h</div><div class="stat-lab">heures-homme</div></div>';
     statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+terminees+'</div><div class="stat-lab">terminées</div></div>';
     var ts = Object.entries(data.taches).sort(function(a,b){return b[1].count - a[1].count;});
     ts.forEach(function(e) { statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+e[1].count+'</div><div style="font-size:11px; font-weight:600; color:var(--vert-m); margin-top:-4px; margin-bottom:2px;">('+e[1].h.toFixed(1)+'h)</div><div class="stat-lab">'+e[0]+'</div></div>'; });
@@ -1123,7 +1183,7 @@ function afficherFiche(id, noHistory) {
     var bl=iv.statut==='termine'?'Terminé':iv.statut==='annule'?'Annulé':iv.statut==='en_cours'?'En cours':'Planifié';
     var dur=iv.heureDebut&&iv.heureFin?'('+duree(iv.heureDebut,iv.heureFin).toFixed(1)+'h)':'';
     var lesTaches = (iv.taches && iv.taches.length > 0) ? iv.taches.join(', ') : '—';
-    return '<div class="iv-item" onclick="ouvrirCreneau(\''+iv.id+'\')"><div class="iv-date"><div class="iv-jour">'+d.getDate()+'</div><div class="iv-mois">'+MOIS[d.getMonth()]+'</div></div><div style="flex:1"><div style="font-weight:500">'+lesTaches+' <span class="badge '+bc+'">'+bl+'</span></div><div style="font-size:12px;color:#5F5E5A;margin-top:2px">'+(iv.heureDebut||'')+' '+(iv.heureFin?'– '+iv.heureFin:'')+' '+dur+(iv.collab?' · '+iv.collab:'')+'</div>'+(iv.note?'<div style="font-size:12px;color:#5F5E5A;font-style:italic">'+iv.note+'</div>':'')+'</div></div>';
+    return '<div class="iv-item" onclick="ouvrirCreneau(\''+iv.id+'\')"><div class="iv-date"><div class="iv-jour">'+d.getDate()+'</div><div class="iv-mois">'+MOIS[d.getMonth()]+'</div></div><div style="flex:1"><div style="font-weight:500">'+lesTaches+' <span class="badge '+bc+'">'+bl+'</span></div><div style="font-size:12px;color:#5F5E5A;margin-top:2px">'+(iv.heureDebut||'')+' '+(iv.heureFin?'– '+iv.heureFin:'')+' '+dur+(iv.collab?' · '+iv.collab:'')+(equipeTxt(iv)?' · 👷 '+equipeTxt(iv):'')+'</div>'+(iv.note?'<div style="font-size:12px;color:#5F5E5A;font-style:italic">'+iv.note+'</div>':'')+'</div></div>';
   }).join('') : '<div style="color:#5F5E5A; font-style:italic; font-size:13px; max-width:600px; margin:0 auto; padding:0 10px;">Aucune intervention.</div>';
 
   fiche.innerHTML='<button class="back-btn" onclick="retourClients()">← Retour aux clients</button>'
@@ -1167,17 +1227,19 @@ function sauvegarderClient(){
   c.entretien = document.getElementById('clientEntretien').checked;
   if(clientCourant){var idx=DB.clients.findIndex(function(x){return x.id===c.id;});DB.clients[idx]=c;}
   else DB.clients.push(c);
-  fermerModalClient(); afficherClients();
+  saveLocal(); fermerModalClient(); afficherClients();
   syncSave('client',c);
   showToast(clientCourant?'Client mis à jour.':'Client créé !');
 }
 
 function supprimerClient(){
   if(!clientCourant||!confirm('Supprimer ce client et ses interventions ?')) return;
-  DB.clients=DB.clients.filter(function(x){return x.id!==clientCourant.id;});
-  DB.interventions=DB.interventions.filter(function(x){return x.clientId!==clientCourant.id;});
-  fermerModalClient(); retourClients();
-  syncDelete('client',clientCourant.id);
+  var idSupp = clientCourant.id;
+  DB.clients=DB.clients.filter(function(x){return x.id!==idSupp;});
+  DB.interventions=DB.interventions.filter(function(x){return x.clientId!==idSupp;});
+  saveLocal(); fermerModalClient(); retourClients();
+  syncDeleteInterventionsClient(idSupp); // d'abord ses créneaux dans Supabase...
+  syncDelete('client', idSupp);          // ...puis le client
   showToast('Client supprimé.');
 }
 
@@ -1291,33 +1353,95 @@ function toggleRappels(){document.getElementById('rappelsPanel').classList.toggl
 // ══════════════════════════════════════
 //  SYNC SUPABASE
 // ══════════════════════════════════════
+var JETON = null;        // jeton de la personne connectée (remplace la clé publique)
+var FILE_ATTENTE = [];   // modifications pas encore envoyées (hors réseau)
+var envoisEnCours = 0;
+var modifsLocales = 0;
+try { FILE_ATTENTE = JSON.parse(localStorage.getItem('pdo_file') || '[]'); } catch(e) { FILE_ATTENTE = []; }
+
 function showSync(msg,err){
   var b=document.getElementById('syncBar');
   b.textContent=msg; b.className='sync-bar'+(err?' err':'');
   b.style.display='flex';
 }
 function hideSync(){document.getElementById('syncBar').style.display='none';}
+function cacherChargement(){ document.getElementById('loadingScreen').style.display = 'none'; }
 
 function sbHeaders(withPrefer) {
   var h = {
     'Content-Type': 'application/json',
     'apikey': DB.supabaseKey,
-    'Authorization': 'Bearer ' + DB.supabaseKey
+    'Authorization': 'Bearer ' + (JETON || DB.supabaseKey)
   };
   if (withPrefer) h['Prefer'] = 'resolution=merge-duplicates';
   return h;
 }
 
-function syncSave(type, data) {
-  if (!DB.supabaseUrl || !DB.supabaseKey) return;
+function sauverFile() { try { localStorage.setItem('pdo_file', JSON.stringify(FILE_ATTENTE)); } catch(e) {} }
+function mettreEnFile(op) {
+  // une seule opération par élément : la plus récente remplace l'ancienne
+  FILE_ATTENTE = FILE_ATTENTE.filter(function(o) { return o.cle !== op.cle; });
+  FILE_ATTENTE.push(op);
+  sauverFile();
+}
+function afficherAttente() {
+  if (FILE_ATTENTE.length) showSync('⏳ ' + FILE_ATTENTE.length + ' modif. en attente de réseau', true);
+  else { showSync('Synchronisé ✓'); setTimeout(hideSync, 2000); }
+}
 
+// Renvoie 'ok', 'reessayer' (pas de réseau, session expirée…) ou 'refuse' (Supabase dit non)
+function envoyerOp(op) {
+  var opts = { method: op.methode, headers: sbHeaders(op.methode === 'POST') };
+  if (op.corps) opts.body = JSON.stringify(op.corps);
+  return fetch(DB.supabaseUrl + '/rest/v1/' + op.chemin, opts).then(function(r) {
+    if (r.ok) return 'ok';
+    return r.text().then(function(t) {
+      console.error('Supabase', r.status, t);
+      var s = r.status;
+      return (s === 401 || s === 403 || s === 408 || s === 429 || s >= 500) ? 'reessayer' : 'refuse';
+    });
+  }).catch(function() { return 'reessayer'; });
+}
+
+function executer(op) {
+  if (!DB.supabaseUrl || !DB.supabaseKey) return;
+  modifsLocales++;
+  if (FILE_ATTENTE.length) { mettreEnFile(op); viderFile(); return; } // on garde l'ordre
+  envoisEnCours++;
+  envoyerOp(op).then(function(res) {
+    envoisEnCours--;
+    if (res === 'ok') { showSync('Synchronisé ✓'); setTimeout(hideSync, 2000); }
+    else if (res === 'reessayer') { mettreEnFile(op); afficherAttente(); }
+    else { showSync('Refusé par Supabase — non enregistré en ligne', true); setTimeout(hideSync, 6000); }
+  });
+}
+
+var vidageEnCours = null;
+function viderFile() {
+  if (vidageEnCours) return vidageEnCours;
+  if (!FILE_ATTENTE.length) return Promise.resolve(0);
+  vidageEnCours = new Promise(function(resolve) {
+    function suivant() {
+      if (!FILE_ATTENTE.length) { resolve(0); return; }
+      var op = FILE_ATTENTE[0];
+      envoyerOp(op).then(function(res) {
+        if (res === 'reessayer') { resolve(FILE_ATTENTE.length); return; }
+        FILE_ATTENTE = FILE_ATTENTE.filter(function(o) { return o !== op; });
+        sauverFile();
+        if (res === 'refuse') { showSync('Une modif. a été refusée par Supabase', true); }
+        suivant();
+      });
+    }
+    suivant();
+  }).then(function(n) { vidageEnCours = null; afficherAttente(); return n; });
+  return vidageEnCours;
+}
+
+function syncSave(type, data) {
   if (type === 'client') {
     var row = Object.assign({}, data);
     if (!Array.isArray(row.devis)) row.devis = [];
-    fetch(DB.supabaseUrl + '/rest/v1/clients', {
-      method: 'POST', headers: sbHeaders(true), body: JSON.stringify([row])
-    }).then(function() { showSync('Synchronisé ✓'); setTimeout(hideSync, 2000); })
-      .catch(function() { showSync('Erreur réseau', true); });
+    executer({ cle: 'clients:' + row.id, methode: 'POST', chemin: 'clients', corps: [row] });
 
   } else if (type === 'intervention') {
     var d = Object.assign({}, data);
@@ -1326,12 +1450,10 @@ function syncSave(type, data) {
       id: d.id, client_id: d.clientId, nom_libre: d.nomLibre,
       taches: d.taches, date: d.date,
       heure_debut: d.heureDebut, heure_fin: d.heureFin,
-      lieu: d.lieu, note: d.note, collab: d.collab, statut: d.statut
+      lieu: d.lieu, note: d.note, collab: d.collab, statut: d.statut,
+      nb_ouvriers: d.nbOuvriers || 0, nb_apprentis: d.nbApprentis || 0
     };
-    fetch(DB.supabaseUrl + '/rest/v1/interventions', {
-      method: 'POST', headers: sbHeaders(true), body: JSON.stringify([row])
-    }).then(function() { showSync('Synchronisé ✓'); setTimeout(hideSync, 2000); })
-      .catch(function() { showSync('Erreur réseau', true); });
+    executer({ cle: 'interventions:' + row.id, methode: 'POST', chemin: 'interventions', corps: [row] });
 
   } else if (type === 'config') {
     var rows = [];
@@ -1339,19 +1461,16 @@ function syncSave(type, data) {
     if (data.collaborateurs) rows.push({ cle: 'collaborateurs', valeur: data.collaborateurs.join('|') });
     if (data.notes_globales !== undefined) rows.push({ cle: 'notes_globales', valeur: data.notes_globales });
     if (!rows.length) return;
-    fetch(DB.supabaseUrl + '/rest/v1/config', {
-      method: 'POST', headers: sbHeaders(true), body: JSON.stringify(rows)
-    }).catch(function() {});
+    executer({ cle: 'config', methode: 'POST', chemin: 'config', corps: rows });
   }
 }
 
 function syncDelete(type, id) {
-  if (!DB.supabaseUrl || !DB.supabaseKey) return;
   var table = type === 'client' ? 'clients' : 'interventions';
-  fetch(DB.supabaseUrl + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(id), {
-    method: 'DELETE',
-    headers: { 'apikey': DB.supabaseKey, 'Authorization': 'Bearer ' + DB.supabaseKey }
-  }).catch(function() {});
+  executer({ cle: table + ':' + id, methode: 'DELETE', chemin: table + '?id=eq.' + encodeURIComponent(id) });
+}
+function syncDeleteInterventionsClient(clientId) {
+  executer({ cle: 'interventions-client:' + clientId, methode: 'DELETE', chemin: 'interventions?client_id=eq.' + encodeURIComponent(clientId) });
 }
 
 function _parseInterventions(list) {
@@ -1360,6 +1479,8 @@ function _parseInterventions(list) {
     iv.nomLibre   = iv.nom_libre;
     iv.heureDebut = iv.heure_debut;
     iv.heureFin   = iv.heure_fin;
+    iv.nbOuvriers  = iv.nb_ouvriers || 0;
+    iv.nbApprentis = iv.nb_apprentis || 0;
     iv.taches = (typeof iv.taches === 'string' && iv.taches)
       ? iv.taches.split('|').map(function(t){ return t.trim(); })
       : [];
@@ -1367,46 +1488,59 @@ function _parseInterventions(list) {
   });
 }
 
-function syncMaintenant() {
-  if (!DB.supabaseUrl || !DB.supabaseKey) { showToast('Configurez d\'abord Supabase dans les paramètres.'); document.getElementById('loadingScreen').style.display = 'none'; return; }
-  showSync('Chargement depuis Supabase...');
-  var h = { 'apikey': DB.supabaseKey, 'Authorization': 'Bearer ' + DB.supabaseKey };
-
-  Promise.all([
-    fetch(DB.supabaseUrl + '/rest/v1/clients?select=*',       { headers: h }).then(function(r){ return r.json(); }),
-    fetch(DB.supabaseUrl + '/rest/v1/interventions?select=*', { headers: h }).then(function(r){ return r.json(); }),
-    fetch(DB.supabaseUrl + '/rest/v1/config?select=*',        { headers: h }).then(function(r){ return r.json(); })
-  ]).then(function(results) {
-    if (Array.isArray(results[0])) {
-      DB.clients = results[0].map(function(c) {
-        if (!Array.isArray(c.devis)) { try { c.devis = c.devis ? JSON.parse(c.devis) : []; } catch(e) { c.devis = []; } }
-        return c;
-      });
-    }
-    if (Array.isArray(results[1])) DB.interventions = _parseInterventions(results[1]);
-    if (Array.isArray(results[2])) {
+// Récupère tout depuis Supabase. N'écrase rien si une modif locale est arrivée entre-temps.
+function chargerDepuisSupabase(avecConfig) {
+  var h = sbHeaders();
+  var version = modifsLocales;
+  var lire = function(table) {
+    return fetch(DB.supabaseUrl + '/rest/v1/' + table + '?select=*', { headers: h }).then(function(r) {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    });
+  };
+  var reqs = [lire('clients'), lire('interventions')];
+  if (avecConfig) reqs.push(lire('config'));
+  return Promise.all(reqs).then(function(results) {
+    if (version !== modifsLocales || FILE_ATTENTE.length || envoisEnCours > 0) return false;
+    DB.clients = results[0].map(function(c) {
+      if (!Array.isArray(c.devis)) { try { c.devis = c.devis ? JSON.parse(c.devis) : []; } catch(e) { c.devis = []; } }
+      return c;
+    });
+    DB.interventions = _parseInterventions(results[1]);
+    if (results[2]) {
       results[2].forEach(function(row) {
         if (row.cle === 'tachesPredef' && row.valeur) DB.tachesPredef = row.valeur.split('|').map(function(t){ return t.trim(); });
         if (row.cle === 'collaborateurs' && row.valeur) DB.collaborateurs = row.valeur.split('|').map(function(t){ return t.trim(); });
         if (row.cle === 'notes_globales') DB.notes_globales = row.valeur || '';
       });
     }
-    saveLocal(); renderAgenda(); afficherClients();
-    showSync('Synchronisé ✓'); setTimeout(hideSync, 2500);
-    showToast('Synchronisation réussie !');
-    document.getElementById('loadingScreen').style.display = 'none';
-  }).catch(function(){
-    showSync('Connexion impossible', true); setTimeout(hideSync, 3000);
-    document.getElementById('loadingScreen').style.display = 'none';
+    saveLocal();
+    return true;
   });
+}
+
+function gererErreurChargement(err) {
+  if (err && err.message === '401') { afficherLogin('Session expirée, reconnectez-vous.'); return; }
+  showSync('Connexion impossible — données de l\'appareil affichées', true); setTimeout(hideSync, 4000);
+}
+
+function syncMaintenant() {
+  if (!DB.supabaseUrl || !DB.supabaseKey) { showToast('Configurez d\'abord Supabase dans les paramètres.'); cacherChargement(); return; }
+  showSync('Chargement depuis Supabase...');
+  viderFile().then(function(restant) {
+    if (restant > 0) { cacherChargement(); showToast('Hors réseau : vos modifications restent sur l\'appareil.'); return; }
+    return chargerDepuisSupabase(true).then(function(applique) {
+      if (applique) { renderAgenda(); afficherClients(); }
+      showSync('Synchronisé ✓'); setTimeout(hideSync, 2500);
+      cacherChargement();
+    });
+  }).catch(function(err) { cacherChargement(); gererErreurChargement(err); });
 }
 
 function testerConnexion() {
   if (!DB.supabaseUrl || !DB.supabaseKey) { showToast('Configurez d\'abord Supabase.'); return; }
   showToast('Test en cours...');
-  fetch(DB.supabaseUrl + '/rest/v1/config?limit=1', {
-    headers: { 'apikey': DB.supabaseKey, 'Authorization': 'Bearer ' + DB.supabaseKey }
-  }).then(function(r) {
+  fetch(DB.supabaseUrl + '/rest/v1/config?limit=1', { headers: sbHeaders() }).then(function(r) {
     showToast(r.ok ? '✓ Connexion Supabase OK !' : '✗ Erreur HTTP ' + r.status);
   }).catch(function(){ showToast('✗ Impossible de se connecter.'); });
 }
@@ -1415,25 +1549,21 @@ function testerConnexion() {
 //  SYNCHRONISATION SILENCIEUSE
 // ══════════════════════════════════════
 function syncAutomatique() {
-  if (!DB.supabaseUrl || !DB.supabaseKey) return;
-  var h = { 'apikey': DB.supabaseKey, 'Authorization': 'Bearer ' + DB.supabaseKey };
-  Promise.all([
-    fetch(DB.supabaseUrl + '/rest/v1/clients?select=*',       { headers: h }).then(function(r){ return r.json(); }),
-    fetch(DB.supabaseUrl + '/rest/v1/interventions?select=*', { headers: h }).then(function(r){ return r.json(); })
-  ]).then(function(results) {
-    if (Array.isArray(results[0])) DB.clients = results[0].map(function(c) {
-      if (!Array.isArray(c.devis)) { try { c.devis = c.devis ? JSON.parse(c.devis) : []; } catch(e) { c.devis = []; } }
-      return c;
+  if (!demarre || !DB.supabaseUrl || !DB.supabaseKey || envoisEnCours > 0) return;
+  viderFile().then(function(restant) {
+    if (restant > 0) return; // pas de réseau : on garde les modifs locales
+    return chargerDepuisSupabase(false).then(function(applique) {
+      if (!applique) return;
+      renderAgenda();
+      var pageClients = document.getElementById('page-clients');
+      var vueClients = document.getElementById('vueClients');
+      if (pageClients && pageClients.classList.contains('active') && vueClients.style.display !== 'none') { afficherClients(); }
     });
-    if (Array.isArray(results[1])) DB.interventions = _parseInterventions(results[1]);
-    saveLocal(); renderAgenda();
-    var pageClients = document.getElementById('page-clients');
-    var vueClients = document.getElementById('vueClients');
-    if (pageClients && pageClients.classList.contains('active') && vueClients.style.display !== 'none') { afficherClients(); }
-  }).catch(function() { /* silencieux */ });
+  }).catch(function(err) { if (err && err.message === '401') afficherLogin('Session expirée, reconnectez-vous.'); });
 }
 
 document.addEventListener('visibilitychange', function() { if (!document.hidden) { syncAutomatique(); } });
+window.addEventListener('online', syncAutomatique);
 setInterval(syncAutomatique, 60000);
 
 // ══════════════════════════════════════
@@ -1619,16 +1749,6 @@ function fermerListeDevis() { document.getElementById('overlayListeDevis').class
 // ══════════════════════════════════════
 //  INIT
 // ══════════════════════════════════════
-var auth = localStorage.getItem('pdo_auth');
-if (auth && atob(auth) === MDP) {
-  document.getElementById('loginScreen').style.display = 'none';
-  demarrer();
-} else {
-  document.getElementById('loadingScreen').style.display = 'none';
-  setTimeout(function(){ document.getElementById('loginInput').focus(); }, 100);
-}
-setInterval(calculerRappels, 60000);
-
 function majBoutonMapsCreneau() {
   var addr = document.getElementById('inputLieu').value.trim();
   var container = document.getElementById('btnMapsCreneauContainer');
@@ -1654,50 +1774,72 @@ document.addEventListener('keydown', function(e) {
 });
 </script>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const SUPABASE_URL = "https://bflforeyyvfapbfqnizw.supabase.co";
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmbGZvcmV5eXZmYXBiZnFuaXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3MjEyMTAsImV4cCI6MjA5MjI5NzIxMH0.R7vGuNufBfqULHKF0HD3AsFHHjY1Mjcd3p4_eO50n8Q";
-
-  // CHANGE 'const supabase' par 'const supabaseClient' pour éviter le conflit
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  localStorage.removeItem('pdo_auth'); // reste de l'ancien mot de passe
+
+  // Le jeton est renouvelé automatiquement : on garde toujours le dernier
+  supabaseClient.auth.onAuthStateChange(function(event, session) {
+    JETON = session ? session.access_token : null;
+  });
+
+  function afficherLogin(message) {
+    cacherChargement();
+    document.getElementById('loginScreen').style.display = 'flex';
+    var err = document.getElementById('loginErr');
+    if (message) { err.innerText = message; err.style.display = 'block'; } else { err.style.display = 'none'; }
+    setTimeout(function() { document.getElementById('loginEmail').focus(); }, 100);
+  }
+
   async function verifierConnexion() {
-    const email = document.getElementById('loginEmail').value;
+    const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginInput').value;
     const errorDiv = document.getElementById('loginErr');
     const btn = document.querySelector('#loginScreen button');
-
     btn.innerText = "Vérification...";
     btn.disabled = true;
-
-    // Utilise supabaseClient ici aussi
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-      email: email,
-      password: password,
-    });
-
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email: email, password: password });
+    btn.innerText = "Se connecter";
+    btn.disabled = false;
     if (error) {
       errorDiv.style.display = 'block';
-      errorDiv.innerText = "Erreur : " + error.message;
-      btn.innerText = "Se connecter";
-      btn.disabled = false;
-    } else {
-      document.getElementById('loginScreen').style.display = 'none';
-      if (typeof initialiserApp === 'function') initialiserApp();
-      else location.reload();
+      errorDiv.innerText = "Identifiants incorrects ou pas de réseau.";
+      return;
     }
+    JETON = data.session.access_token;
+    document.getElementById('loginInput').value = '';
+    document.getElementById('loginScreen').style.display = 'none';
+    if (demarre) { viderFile(); syncMaintenant(); }
+    else { document.getElementById('loadingScreen').style.display = 'flex'; demarrer(); }
   }
 
-window.addEventListener('load', async () => {
-    // Utilise supabaseClient ici aussi
-    const { data: { session } } = await supabaseClient.auth.getSession();
+  function seDeconnecter() {
+    if (!confirm('Se déconnecter ? Les données gardées sur cet appareil seront effacées.')) return;
+    if (FILE_ATTENTE.length && !confirm(FILE_ATTENTE.length + ' modification(s) pas encore envoyée(s) seront perdues. Continuer ?')) return;
+    supabaseClient.auth.signOut().finally(function() {
+      localStorage.removeItem('paysages_db');
+      localStorage.removeItem('pdo_file');
+      location.reload();
+    });
+  }
+
+  supabaseClient.auth.getSession().then(function(res) {
+    var session = res.data && res.data.session;
     if (session) {
-      document.getElementById('loginScreen').style.display = 'none';
-      demarrer(); // <-- C'est cette ligne qui manquait pour tout lancer !
+      JETON = session.access_token;
+      demarrer();
+    } else if (!navigator.onLine && localStorage.getItem('paysages_db')) {
+      // Pas de réseau sur le chantier : on affiche quand même ce qui est sur l'appareil
+      demarrer();
+    } else {
+      afficherLogin();
     }
   });
 </script>
-  
+
 </body>
 </html>
