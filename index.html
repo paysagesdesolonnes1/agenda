@@ -42,7 +42,7 @@
 .m-grid-content-wrapper { position: relative; flex: 1; }
 
 .m-grid-day-header {
-  height: 45px;
+  min-height: 45px;
   text-align: center;
   padding: 5px 0;
   background: var(--gris-c);
@@ -210,7 +210,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 
 .spinner { display: inline-block; width: 22px; height: 22px; border: 3px solid var(--gris-m); border-top-color: var(--vert); border-radius: 50%; animation: spin 0.8s linear infinite; }
 .loading { text-align: center; padding: 40px; color: var(--texte-s); }
-.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(10px); background: #2C2C2A; color: white; padding: 10px 18px; border-radius: 8px; font-size: 13px; z-index: 300; opacity: 0; transition: all 0.25s; pointer-events: none; white-space: nowrap; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(10px); background: #2C2C2A; color: white; padding: 10px 18px; border-radius: 8px; font-size: 13px; z-index: 300; opacity: 0; transition: all 0.25s; pointer-events: none; max-width: 90vw; text-align: center; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .search-input { padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; flex: 1; min-width: 0; }
@@ -285,6 +285,13 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .fg .compteur input { border:none; border-radius:0; text-align:center; padding:8px 0; min-width:0; flex:1; -moz-appearance:textfield; }
 .compteur input::-webkit-outer-spin-button, .compteur input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 .cr-equipe { font-size:10px; font-weight:600; color:var(--texte-s); }
+.bandeau-equipe { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 8px; font-size:12px; color:var(--texte-s); margin:-8px auto 12px; max-width:1000px; }
+.bandeau-equipe:empty { display:none; }
+.bandeau-equipe b { font-weight:600; color:var(--texte); }
+.be-sep { color:var(--gris-m); }
+.eq-jour { font-size:10px; color:var(--texte-s); font-weight:500; margin-top:2px; cursor:help; }
+.eq-jour.manque { color:var(--brun); font-weight:700; }
+@media (max-width: 640px) { .bandeau-equipe { margin:0 6px 6px; font-size:11px; } }
 #loginScreen .err { color: #A32D2D; font-size: 13px; display: none; }
   
 </style>
@@ -310,6 +317,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
   <div class="nav-tabs">
     <div class="nav-tab active" onclick="showPage('agenda')">Agenda</div>
     <div class="nav-tab" onclick="showPage('clients')">Répertoire</div>
+    <div class="nav-tab" onclick="showPage('equipe')">Équipe</div>
     <div class="nav-tab" onclick="showPage('params')">Paramètres</div>
   </div>
   <button class="nav-notif" onclick="toggleRappels()">🔔
@@ -344,7 +352,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 
 <button class="btn" onclick="ouvrirNotes()" style="white-space:nowrap">📝 Notes</button>
 <input type="text" class="search-input search-agenda" placeholder="🔍 Rechercher un client..." oninput="filtrerAgenda(this.value)">
-</div> <div id="agendaSearchResults" style="display:none; padding: 14px 0;"></div>
+</div> <div id="bandeauEquipe" class="bandeau-equipe"></div> <div id="agendaSearchResults" style="display:none; padding: 14px 0;"></div>
 
 <div class="agenda-grid">
   <div class="grid-head" id="gridHead"></div>
@@ -369,6 +377,16 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
     <div id="listeClients"></div>
   </div>
   <div id="vueFiche" style="display:none"></div>
+</div>
+
+<div class="page" id="page-equipe">
+  <div id="vueEquipe">
+    <div class="toolbar">
+      <button class="btn btn-vert" onclick="ouvrirModalPersonne()">+ Personne</button>
+    </div>
+    <div id="listeEquipe" class="alpha-section"></div>
+  </div>
+  <div id="vueFichePersonne" style="display:none"></div>
 </div>
 
 <div class="page" id="page-params">
@@ -435,7 +453,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
       </div>
     </div>
     <div class="fr2">
-      <div class="fg"><label>Date</label><input type="date" id="inputDate"></div>
+      <div class="fg"><label>Date</label><input type="date" id="inputDate" onchange="majDispoJour()"></div>
       <div class="fg"><label>Collaborateur</label><select id="inputCollab"><option value="">—</option></select></div>
     </div>
     <div class="fr2">
@@ -466,6 +484,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
         </div>
       </div>
     </div>
+    <div id="dispoJour" style="font-size:12px;color:var(--texte-s);margin:-4px 0 12px;line-height:1.4"></div>
     <div class="fg">
   <label>Lieu / Adresse</label>
   <input type="text" id="inputLieu" placeholder="Adresse du chantier" oninput="majBoutonMapsCreneau()">
@@ -592,6 +611,66 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
   </div>
 </div>
 
+<div class="overlay" id="overlayPersonne">
+  <div class="modal">
+    <h3 id="modalPersonneTitre">Nouvelle personne</h3>
+    <div class="fr2">
+      <div class="fg"><label>Prénom *</label><input type="text" id="persPrenom"></div>
+      <div class="fg"><label>Nom</label><input type="text" id="persNom"></div>
+    </div>
+    <div class="fg"><label>Rôle</label>
+      <select id="persRole">
+        <option value="apprenti">Apprenti</option>
+        <option value="ouvrier">Ouvrier</option>
+        <option value="gerant">Cogérant</option>
+      </select>
+    </div>
+    <div class="fg"><label>Notes</label><textarea id="persNotes" rows="2" placeholder="CFA, rythme d'alternance, téléphone..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="fermerModalPersonne()">Annuler</button>
+      <button class="btn btn-rouge" id="btnSuppPersonne" style="display:none" onclick="supprimerPersonne()">Supprimer</button>
+      <button class="btn btn-vert" onclick="sauvegarderPersonne()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlayPeriode">
+  <div class="modal">
+    <h3 id="modalPeriodeTitre">Nouvelle période</h3>
+    <div class="fg"><label>Type</label>
+      <select id="perType" onchange="majFinPeriode()">
+        <option value="ecole">🎓 École</option>
+        <option value="conges">🌴 Congés</option>
+        <option value="maladie">🤒 Arrêt maladie</option>
+        <option value="accident">🩹 Accident du travail</option>
+        <option value="absence">⛔ Autre absence</option>
+      </select>
+    </div>
+    <div class="fr2">
+      <div class="fg"><label>Du</label><input type="date" id="perDebut" onchange="majFinPeriode()"></div>
+      <div class="fg"><label>Au (inclus)</label><input type="date" id="perFin"></div>
+    </div>
+    <div class="fr2" id="blocRepeter">
+      <div class="fg"><label>Répéter</label>
+        <select id="perRepeter">
+          <option value="0">Non</option>
+          <option value="1">Chaque semaine</option>
+          <option value="2">Toutes les 2 semaines</option>
+          <option value="3">Toutes les 3 semaines</option>
+          <option value="4">Toutes les 4 semaines</option>
+        </select>
+      </div>
+      <div class="fg"><label>Jusqu'au</label><input type="date" id="perJusqua"></div>
+    </div>
+    <div class="fg"><label>Note</label><input type="text" id="perNote" placeholder="Ex : CFA, jusqu'à nouvel ordre..."></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="fermerModalPeriode()">Annuler</button>
+      <button class="btn btn-rouge" id="btnSuppPeriode" style="display:none" onclick="supprimerPeriode()">Supprimer</button>
+      <button class="btn btn-vert" onclick="sauvegarderPeriode()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -617,6 +696,7 @@ var DB = {
   interventions: [],
   tachesPredef: ['Tonte','Taille haie','Taille arbuste','Débroussaillage','Désherbage','Soufflage','Ramassage feuilles','Élagage','Plantation'],
   collaborateurs: [],
+  personnel: [],
   notes_globales: '',
   supabaseUrl: 'https://bflforeyyvfapbfqnizw.supabase.co',
   supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmbGZvcmV5eXZmYXBiZnFuaXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3MjEyMTAsImV4cCI6MjA5MjI5NzIxMH0.R7vGuNufBfqULHKF0HD3AsFHHjY1Mjcd3p4_eO50n8Q',
@@ -680,11 +760,12 @@ function showPage(id, noHistory) {
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.nav-tab').forEach(function(t){t.classList.remove('active');});
   document.getElementById('page-'+id).classList.add('active');
-  var map={agenda:0,clients:1,params:2};
+  var map={agenda:0,clients:1,equipe:2,params:3};
   document.querySelectorAll('.nav-tab')[map[id]].classList.add('active');
   if(id==='clients'){ document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
   if(id==='agenda'){renderAgenda();}
   if(id==='params'){renderParams();}
+  if(id==='equipe'){ document.getElementById('vueFichePersonne').style.display='none'; document.getElementById('vueEquipe').style.display='block'; afficherEquipe(); }
 }
 
 function pushState(state) { history.pushState(state, ''); }
@@ -693,6 +774,7 @@ history.replaceState({ page: 'agenda' }, '');
 window.addEventListener('popstate', function(e) {
   var state = e.state;
   if (!state) { showPage('agenda'); return; }
+  if (state.page === 'personne') { afficherFichePersonne(state.personneId, true); return; }
   if (state.page === 'fiche') { afficherFiche(state.clientId, true); }
   else if (state.page === 'clients') { document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
   else { showPage(state.page, true); }
@@ -741,7 +823,7 @@ function renderAgenda() {
   var head = '<div></div>';
   jours.forEach(function(d, i) {
     var isA = fmt(d) === auj;
-    head += '<div class="gh-cell' + (isA ? ' auj' : '') + '"><div style="font-size:11px;font-weight:600;color:#5F5E5A">' + JOURS[i] + '</div><div class="jn">' + d.getDate() + '</div></div>';
+    head += '<div class="gh-cell' + (isA ? ' auj' : '') + '"><div style="font-size:11px;font-weight:600;color:#5F5E5A">' + JOURS[i] + '</div><div class="jn">' + d.getDate() + '</div>' + eqJourHtml(fmt(d)) + '</div>';
   });
   document.getElementById('gridHead').innerHTML = head;
 
@@ -779,6 +861,7 @@ function renderAgenda() {
     body += '</div>';
   });
   document.getElementById('gridBody').innerHTML = body;
+  renderBandeauEquipe();
   renderAgendaMobile();
   calculerRappels();
 }
@@ -834,7 +917,7 @@ function renderJour() {
   for (var i = 0; i < 3; i++) {
     var d = new Date(jourSelectionne); d.setDate(d.getDate() + i);
     var isAuj = fmt(d) === fmt(new Date());
-    headerRow.innerHTML += '<div class="m-grid-day-header' + (isAuj ? ' auj' : '') + '" style="border-right: 1px solid #f0ede7; border-bottom: none;"><span class="m-day-name">' + JOURS[d.getDay() === 0 ? 6 : d.getDay()-1] + '</span><span class="m-day-num">' + d.getDate() + '</span></div>';
+    headerRow.innerHTML += '<div class="m-grid-day-header' + (isAuj ? ' auj' : '') + '" style="border-right: 1px solid #f0ede7; border-bottom: none;"><span class="m-day-name">' + JOURS[d.getDay() === 0 ? 6 : d.getDay()-1] + '</span><span class="m-day-num">' + d.getDate() + '</span>' + eqJourHtml(fmt(d)) + '</div>';
   }
   container.appendChild(headerRow);
   var grid = document.createElement('div');
@@ -938,7 +1021,7 @@ function ouvrirNouveauCreneau(dateStr, heure) {
   document.getElementById('btnSuppC').style.display='none';
   renderTaches(); peuplerCollab(); peuplerTagPredefs();
   
-  majBoutonMapsCreneau(); // <--- AJOUT ICI
+  majBoutonMapsCreneau(); majDispoJour();
   document.getElementById('overlayC').classList.add('open');
   setTimeout(function(){document.getElementById('inputClient').focus();},100);
 }
@@ -963,7 +1046,7 @@ function ouvrirCreneau(id) {
   document.getElementById('btnSuppC').style.display='inline-block';
   renderTaches(); peuplerCollab(iv.collab); peuplerTagPredefs();
   
-  majBoutonMapsCreneau(); // <--- AJOUT ICI
+  majBoutonMapsCreneau(); majDispoJour();
   document.getElementById('overlayC').classList.add('open');
 }
 
@@ -992,7 +1075,7 @@ function selClient(id){
   document.getElementById('inputClient').value=(c.prenom?c.prenom+' ':'')+c.nom; 
   if(c.adresse) {
     document.getElementById('inputLieu').value=c.adresse;
-    majBoutonMapsCreneau(); // <--- AJOUT ICI
+    majBoutonMapsCreneau(); majDispoJour();
   }
   document.getElementById('acList').style.display='none'; 
 }
@@ -1069,6 +1152,7 @@ function dupliquerCreneau() {
   document.getElementById('inputStatut').value = 'planifie';
   var dateInput = document.getElementById('inputDate');
   if (dateInput.value) { var d = new Date(dateInput.value); d.setDate(d.getDate() + 1); dateInput.value = fmt(d); }
+  majDispoJour();
   showToast('Décalé à demain ! Ajustez si besoin puis Enregistrez.');
 }
 
@@ -1455,6 +1539,10 @@ function syncSave(type, data) {
     };
     executer({ cle: 'interventions:' + row.id, methode: 'POST', chemin: 'interventions', corps: [row] });
 
+  } else if (type === 'personne') {
+    var pr = { id: data.id, prenom: data.prenom || '', nom: data.nom || '', role: data.role || 'apprenti', notes: data.notes || '', periodes: data.periodes || [] };
+    executer({ cle: 'personnel:' + pr.id, methode: 'POST', chemin: 'personnel', corps: [pr] });
+
   } else if (type === 'config') {
     var rows = [];
     if (data.tachesPredef) rows.push({ cle: 'tachesPredef', valeur: data.tachesPredef.join('|') });
@@ -1466,7 +1554,7 @@ function syncSave(type, data) {
 }
 
 function syncDelete(type, id) {
-  var table = type === 'client' ? 'clients' : 'interventions';
+  var table = type === 'client' ? 'clients' : type === 'personne' ? 'personnel' : 'interventions';
   executer({ cle: table + ':' + id, methode: 'DELETE', chemin: table + '?id=eq.' + encodeURIComponent(id) });
 }
 function syncDeleteInterventionsClient(clientId) {
@@ -1498,7 +1586,8 @@ function chargerDepuisSupabase(avecConfig) {
       return r.json();
     });
   };
-  var reqs = [lire('clients'), lire('interventions')];
+  var lireOpt = function(table) { return lire(table).catch(function() { return null; }); }; // table pas encore créée : on continue
+  var reqs = [lire('clients'), lire('interventions'), lireOpt('personnel')];
   if (avecConfig) reqs.push(lire('config'));
   return Promise.all(reqs).then(function(results) {
     if (version !== modifsLocales || FILE_ATTENTE.length || envoisEnCours > 0) return false;
@@ -1507,8 +1596,14 @@ function chargerDepuisSupabase(avecConfig) {
       return c;
     });
     DB.interventions = _parseInterventions(results[1]);
-    if (results[2]) {
-      results[2].forEach(function(row) {
+    if (Array.isArray(results[2])) {
+      DB.personnel = results[2].map(function(pe) {
+        if (!Array.isArray(pe.periodes)) { try { pe.periodes = pe.periodes ? JSON.parse(pe.periodes) : []; } catch(e) { pe.periodes = []; } }
+        return pe;
+      });
+    }
+    if (results[3]) {
+      results[3].forEach(function(row) {
         if (row.cle === 'tachesPredef' && row.valeur) DB.tachesPredef = row.valeur.split('|').map(function(t){ return t.trim(); });
         if (row.cle === 'collaborateurs' && row.valeur) DB.collaborateurs = row.valeur.split('|').map(function(t){ return t.trim(); });
         if (row.cle === 'notes_globales') DB.notes_globales = row.valeur || '';
@@ -1555,6 +1650,7 @@ function syncAutomatique() {
     return chargerDepuisSupabase(false).then(function(applique) {
       if (!applique) return;
       renderAgenda();
+      if (document.getElementById('page-equipe').classList.contains('active') && document.getElementById('vueEquipe').style.display !== 'none') afficherEquipe();
       var pageClients = document.getElementById('page-clients');
       var vueClients = document.getElementById('vueClients');
       if (pageClients && pageClients.classList.contains('active') && vueClients.style.display !== 'none') { afficherClients(); }
@@ -1580,6 +1676,7 @@ function loadLocal(){
     if(d.interventions) DB.interventions=d.interventions;
     if(d.tachesPredef) DB.tachesPredef=d.tachesPredef;
     if(d.collaborateurs) DB.collaborateurs=d.collaborateurs;
+    if(d.personnel) DB.personnel=d.personnel;
     if(d.notes_globales !== undefined) DB.notes_globales=d.notes_globales;
     if(d.supabaseUrl) DB.supabaseUrl=d.supabaseUrl;
     if(d.supabaseKey) DB.supabaseKey=d.supabaseKey;
@@ -1594,6 +1691,8 @@ document.getElementById('overlayC').addEventListener('click',function(e){if(e.ta
 document.getElementById('overlayClient').addEventListener('click',function(e){if(e.target===this)fermerModalClient();});
 document.addEventListener('click',function(e){if(!e.target.closest('[style*="position:relative"]'))document.getElementById('acList').style.display='none';});
 document.getElementById('overlayDevis').addEventListener('click',function(e){if(e.target===this)fermerModalDevis();});
+document.getElementById('overlayPersonne').addEventListener('click',function(e){if(e.target===this)fermerModalPersonne();});
+document.getElementById('overlayPeriode').addEventListener('click',function(e){if(e.target===this)fermerModalPeriode();});
 document.getElementById('overlayListeDevis').addEventListener('click',function(e){if(e.target===this)fermerListeDevis();});
 
 // ══════════════════════════════════════
@@ -1667,6 +1766,270 @@ function renderSearchResults() {
   });
   html += '</div>';
   container.innerHTML = html;
+}
+
+// ══════════════════════════════════════
+//  ÉQUIPE : école, congés, absences
+// ══════════════════════════════════════
+var TYPES_ABS = {
+  ecole:    { ic: '🎓', lib: 'École',               coul: '#2E5A88' },
+  conges:   { ic: '🌴', lib: 'Congés',              coul: '#639922' },
+  maladie:  { ic: '🤒', lib: 'Arrêt maladie',       coul: '#A32D2D' },
+  accident: { ic: '🩹', lib: 'Accident du travail', coul: '#D85A30' },
+  absence:  { ic: '⛔', lib: 'Absence',             coul: '#5F5E5A' }
+};
+var ROLES = { apprenti: 'Apprenti', ouvrier: 'Ouvrier', gerant: 'Cogérant' };
+var personneCourante = null, periodeCouranteIdx = -1;
+
+function typeAbs(t) { return TYPES_ABS[t] || TYPES_ABS.absence; }
+function nomCourt(p) { return p.prenom || p.nom || '?'; }
+function nomComplet(p) { return (p.prenom ? p.prenom + ' ' : '') + (p.nom || ''); }
+function addJours(ds, n) { var d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return fmt(d); }
+function fmtCourt(ds) { var d = new Date(ds + 'T00:00:00'); return d.getDate() + ' ' + MOIS[d.getMonth()]; }
+function absenceDuJour(p, ds) {
+  return (p.periodes || []).find(function(per) { return per.debut <= ds && ds <= (per.fin || per.debut); }) || null;
+}
+// Jours du lundi au vendredi entre deux dates (option : seulement ceux d'une année)
+function joursOuvres(debut, fin, annee) {
+  var n = 0, ds = debut, f = fin || debut, garde = 0;
+  while (ds <= f && garde++ < 1500) {
+    var j = new Date(ds + 'T00:00:00').getDay();
+    if (j >= 1 && j <= 5 && (!annee || ds.substring(0, 4) === annee)) n++;
+    ds = addJours(ds, 1);
+  }
+  return n;
+}
+function personnelTrie() {
+  var ordre = { gerant: 0, ouvrier: 1, apprenti: 2 };
+  return DB.personnel.slice().sort(function(a, b) {
+    return ((ordre[a.role] || 0) - (ordre[b.role] || 0)) || nomCourt(a).localeCompare(nomCourt(b), 'fr');
+  });
+}
+
+// --- Dans l'agenda : petit compteur sous chaque jour ---
+function eqJourHtml(ds) {
+  if (!DB.personnel.length) return '';
+  if (new Date(ds + 'T00:00:00').getDay() === 0) return '';
+  var absents = [];
+  personnelTrie().forEach(function(p) { var a = absenceDuJour(p, ds); if (a) absents.push(typeAbs(a.type).ic + ' ' + nomCourt(p)); });
+  var titre = absents.length ? 'Absents : ' + absents.join(', ') : "Toute l'équipe est là";
+  return '<div class="eq-jour' + (absents.length ? ' manque' : '') + '" title="' + escAttr(titre) + '" onclick="event.stopPropagation();showToast(this.title)">👥 ' + (DB.personnel.length - absents.length) + '/' + DB.personnel.length + '</div>';
+}
+
+// --- Dans l'agenda : une ligne discrète pour la semaine ---
+function joursTxt(idx) {
+  var noms = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+  var groupes = [], deb = idx[0], prec = idx[0];
+  for (var k = 1; k <= idx.length; k++) {
+    if (k < idx.length && idx[k] === prec + 1) { prec = idx[k]; continue; }
+    groupes.push(deb === prec ? noms[deb] : noms[deb] + '–' + noms[prec]);
+    if (k < idx.length) { deb = prec = idx[k]; }
+  }
+  return groupes.join(', ');
+}
+function renderBandeauEquipe() {
+  var el = document.getElementById('bandeauEquipe');
+  if (!el) return;
+  if (!DB.personnel.length) { el.innerHTML = ''; return; }
+  var jours = [];
+  for (var i = 0; i < 6; i++) { var d = new Date(semaine); d.setDate(d.getDate() + i); jours.push(fmt(d)); }
+  var parType = {};
+  personnelTrie().forEach(function(p) {
+    var idxParType = {};
+    jours.forEach(function(ds, i) {
+      var a = absenceDuJour(p, ds);
+      if (a) { var t = TYPES_ABS[a.type] ? a.type : 'absence'; (idxParType[t] = idxParType[t] || []).push(i); }
+    });
+    Object.keys(idxParType).forEach(function(t) {
+      var idx = idxParType[t];
+      var toute = [0, 1, 2, 3, 4].every(function(i) { return idx.indexOf(i) >= 0; });
+      (parType[t] = parType[t] || []).push(nomCourt(p) + (toute ? '' : ' (' + joursTxt(idx) + ')'));
+    });
+  });
+  el.innerHTML = Object.keys(TYPES_ABS).filter(function(t) { return parType[t]; }).map(function(t) {
+    return '<span>' + TYPES_ABS[t].ic + ' ' + TYPES_ABS[t].lib + ' : <b>' + parType[t].join(', ') + '</b></span>';
+  }).join('<span class="be-sep">·</span>');
+}
+
+// --- Dans la fenêtre d'un créneau : qui est dispo ce jour-là ---
+function majDispoJour() {
+  var el = document.getElementById('dispoJour');
+  if (!el) return;
+  var ds = document.getElementById('inputDate').value;
+  if (!ds || !DB.personnel.length) { el.innerHTML = ''; return; }
+  var pres = [], abs = [];
+  personnelTrie().forEach(function(p) {
+    var a = absenceDuJour(p, ds);
+    if (a) abs.push(typeAbs(a.type).ic + ' ' + nomCourt(p)); else pres.push(nomCourt(p));
+  });
+  el.innerHTML = '👥 Dispo : <b>' + (pres.length ? pres.join(', ') : 'personne') + '</b>' + (abs.length ? ' &nbsp;·&nbsp; Absents : ' + abs.join(', ') : '');
+}
+
+// --- Liste de l'équipe ---
+function afficherEquipe() {
+  var el = document.getElementById('listeEquipe');
+  if (!DB.personnel.length) { el.innerHTML = '<p style="color:var(--texte-s);padding:12px;text-align:center">Ajoutez vos apprentis et ouvriers avec « + Personne ».</p>'; return; }
+  var auj = fmt(new Date());
+  el.innerHTML = '<div class="clients-list">' + personnelTrie().map(function(p) {
+    var a = absenceDuJour(p, auj);
+    var statut = a ? typeAbs(a.type).ic + ' ' + typeAbs(a.type).lib + " jusqu'au " + fmtCourt(a.fin || a.debut) : "✅ Présent aujourd'hui";
+    var proch = (p.periodes || []).filter(function(per) { return per.type === 'ecole' && per.debut > auj; })
+      .sort(function(x, y) { return x.debut.localeCompare(y.debut); })[0];
+    var init = (((p.prenom || '')[0] || '') + ((p.nom || '')[0] || '')).toUpperCase();
+    return '<div class="client-card" onclick="afficherFichePersonne(\'' + p.id + '\')"><div class="initiales">' + init + '</div><div class="client-info"><div class="client-nom">' + nomComplet(p) + ' <span class="badge p">' + (ROLES[p.role] || '') + '</span></div><div class="client-meta">' + statut + (proch ? ' · Prochaine école : ' + fmtCourt(proch.debut) : '') + '</div></div></div>';
+  }).join('') + '</div>';
+}
+function retourEquipe() {
+  pushState({ page: 'equipe' });
+  document.getElementById('vueFichePersonne').style.display = 'none';
+  document.getElementById('vueEquipe').style.display = 'block';
+  afficherEquipe();
+}
+
+// --- Fiche d'une personne ---
+function afficherFichePersonne(id, noHistory) {
+  var p = DB.personnel.find(function(x) { return x.id === id; });
+  if (!p) return;
+  if (!noHistory) pushState({ page: 'personne', personneId: id });
+  personneCourante = p;
+  showPage('equipe', true);
+  document.getElementById('vueEquipe').style.display = 'none';
+  var fiche = document.getElementById('vueFichePersonne');
+  fiche.style.display = 'block';
+  var auj = fmt(new Date()), annee = auj.substring(0, 4);
+  var periodes = (p.periodes || []).map(function(per, i) { return { per: per, i: i }; });
+
+  var stats = '';
+  Object.keys(TYPES_ABS).forEach(function(t) {
+    var n = periodes.filter(function(x) { return x.per.type === t; })
+      .reduce(function(s, x) { return s + joursOuvres(x.per.debut, x.per.fin, annee); }, 0);
+    if (n) stats += '<div class="stat-card"><div class="stat-val">' + n + ' j</div><div class="stat-lab">' + TYPES_ABS[t].ic + ' ' + TYPES_ABS[t].lib + '</div></div>';
+  });
+
+  var item = function(x) {
+    var per = x.per, t = typeAbs(per.type), fin = per.fin || per.debut, n = joursOuvres(per.debut, fin);
+    var dates = per.debut === fin ? 'le ' + fmtFr(per.debut) : 'du ' + fmtCourt(per.debut) + ' au ' + fmtFr(fin);
+    return '<div class="iv-item" style="border-left:4px solid ' + t.coul + '" onclick="ouvrirModalPeriode(' + x.i + ')"><div style="flex:1"><div style="font-weight:600">' + t.ic + ' ' + t.lib + ' <span style="font-weight:400;color:var(--texte-s);font-size:12px">(' + n + ' j ouvré' + (n > 1 ? 's' : '') + ')</span></div><div style="font-size:13px;margin-top:2px">' + dates + '</div>' + (per.note ? '<div style="font-size:12px;color:var(--texte-s);font-style:italic">' + per.note + '</div>' : '') + '</div></div>';
+  };
+  var aVenir = periodes.filter(function(x) { return (x.per.fin || x.per.debut) >= auj; }).sort(function(a, b) { return a.per.debut.localeCompare(b.per.debut); });
+  var passees = periodes.filter(function(x) { return (x.per.fin || x.per.debut) < auj; }).sort(function(a, b) { return b.per.debut.localeCompare(a.per.debut); });
+  var vide = function(txt) { return '<div style="color:#5F5E5A;font-style:italic;font-size:13px;max-width:600px;margin:0 auto 10px;padding:0 10px">' + txt + '</div>'; };
+  var init = (((p.prenom || '')[0] || '') + ((p.nom || '')[0] || '')).toUpperCase();
+
+  fiche.innerHTML = '<button class="back-btn" onclick="retourEquipe()">← Retour à l\'équipe</button>'
+    + '<div class="fiche-header" style="max-width:600px;margin:0 auto 16px auto;"><div class="fiche-init">' + init + '</div><div style="flex:1"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="font-size:18px;font-weight:600">' + nomComplet(p) + '</div><span class="badge p">' + (ROLES[p.role] || '') + '</span><button class="btn btn-sm" onclick="ouvrirModalPersonne(\'' + p.id + '\')">Modifier</button></div>'
+    + (p.notes ? '<div style="font-size:12px;color:#5F5E5A;font-style:italic;margin-top:4px">' + p.notes + '</div>' : '') + '</div></div>'
+    + (stats ? '<div class="titre-fiche">Bilan ' + annee + ' (jours ouvrés)</div><div class="stats-row" style="max-width:600px;margin:0 auto 16px">' + stats + '</div>' : '')
+    + '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span>À venir / en cours</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalPeriode()">+ Période</button></div>'
+    + (aVenir.length ? aVenir.map(item).join('') : vide("Rien de prévu : en entreprise."))
+    + '<div class="titre-fiche">Passées</div>'
+    + (passees.length ? passees.map(item).join('') : vide('Aucune.'));
+}
+
+// --- Fenêtre personne ---
+function ouvrirModalPersonne(id) {
+  var p = id ? DB.personnel.find(function(x) { return x.id === id; }) : null;
+  personneCourante = p || personneCourante;
+  document.getElementById('overlayPersonne').dataset.id = p ? p.id : '';
+  document.getElementById('modalPersonneTitre').textContent = p ? 'Modifier' : 'Nouvelle personne';
+  document.getElementById('persPrenom').value = p ? p.prenom || '' : '';
+  document.getElementById('persNom').value = p ? p.nom || '' : '';
+  document.getElementById('persRole').value = p ? p.role || 'apprenti' : 'apprenti';
+  document.getElementById('persNotes').value = p ? p.notes || '' : '';
+  document.getElementById('btnSuppPersonne').style.display = p ? 'inline-block' : 'none';
+  document.getElementById('overlayPersonne').classList.add('open');
+  setTimeout(function() { document.getElementById('persPrenom').focus(); }, 100);
+}
+function fermerModalPersonne() { document.getElementById('overlayPersonne').classList.remove('open'); }
+function sauvegarderPersonne() {
+  var prenom = document.getElementById('persPrenom').value.trim();
+  if (!prenom) { showToast('Le prénom est obligatoire.'); return; }
+  var id = document.getElementById('overlayPersonne').dataset.id;
+  var ancien = id ? DB.personnel.find(function(x) { return x.id === id; }) : null;
+  var p = ancien ? Object.assign({}, ancien) : { id: genId(), periodes: [] };
+  p.prenom = prenom;
+  p.nom = document.getElementById('persNom').value.trim();
+  p.role = document.getElementById('persRole').value;
+  p.notes = document.getElementById('persNotes').value.trim();
+  if (ancien) DB.personnel[DB.personnel.indexOf(ancien)] = p; else DB.personnel.push(p);
+  saveLocal(); syncSave('personne', p);
+  fermerModalPersonne(); renderAgenda();
+  if (ancien) afficherFichePersonne(p.id, true); else afficherEquipe();
+  showToast(ancien ? 'Fiche mise à jour.' : 'Personne ajoutée !');
+}
+function supprimerPersonne() {
+  var id = document.getElementById('overlayPersonne').dataset.id;
+  if (!id || !confirm('Supprimer cette personne et tout son calendrier ?')) return;
+  DB.personnel = DB.personnel.filter(function(x) { return x.id !== id; });
+  saveLocal(); syncDelete('personne', id);
+  fermerModalPersonne(); retourEquipe(); renderAgenda();
+  showToast('Personne supprimée.');
+}
+
+// --- Fenêtre période (école, congés, arrêt...) ---
+function ouvrirModalPeriode(idx) {
+  if (!personneCourante) return;
+  periodeCouranteIdx = (idx === undefined) ? -1 : idx;
+  var per = periodeCouranteIdx >= 0 ? personneCourante.periodes[idx] : null;
+  document.getElementById('modalPeriodeTitre').textContent = (per ? 'Modifier — ' : 'Nouvelle période — ') + nomCourt(personneCourante);
+  document.getElementById('perType').value = per ? per.type : (personneCourante.role === 'apprenti' ? 'ecole' : 'conges');
+  document.getElementById('perDebut').value = per ? per.debut : '';
+  document.getElementById('perFin').value = per ? (per.fin || per.debut) : '';
+  document.getElementById('perNote').value = per ? per.note || '' : '';
+  document.getElementById('perRepeter').value = '0';
+  document.getElementById('perJusqua').value = '';
+  document.getElementById('blocRepeter').style.display = per ? 'none' : 'grid';
+  document.getElementById('btnSuppPeriode').style.display = per ? 'inline-block' : 'none';
+  document.getElementById('overlayPeriode').classList.add('open');
+}
+function fermerModalPeriode() { document.getElementById('overlayPeriode').classList.remove('open'); }
+// Remplit la date de fin toute seule : le vendredi pour une semaine d'école, sinon le même jour
+function majFinPeriode() {
+  var deb = document.getElementById('perDebut').value, finEl = document.getElementById('perFin');
+  if (!deb || (finEl.value && finEl.value >= deb)) return;
+  if (document.getElementById('perType').value === 'ecole') {
+    var j = new Date(deb + 'T00:00:00').getDay();
+    finEl.value = addJours(deb, j >= 1 && j <= 5 ? 5 - j : 0);
+  } else finEl.value = deb;
+}
+function enregistrerPersonneCourante() {
+  personneCourante.periodes.sort(function(a, b) { return a.debut.localeCompare(b.debut); });
+  var i = DB.personnel.findIndex(function(x) { return x.id === personneCourante.id; });
+  if (i >= 0) DB.personnel[i] = personneCourante; else DB.personnel.push(personneCourante);
+  saveLocal(); syncSave('personne', personneCourante);
+  afficherFichePersonne(personneCourante.id, true); renderAgenda();
+}
+function sauvegarderPeriode() {
+  var type = document.getElementById('perType').value;
+  var debut = document.getElementById('perDebut').value;
+  var fin = document.getElementById('perFin').value || debut;
+  var note = document.getElementById('perNote').value.trim();
+  if (!debut) { showToast('Indiquez la date de début.'); return; }
+  if (fin < debut) { showToast('La date de fin est avant le début.'); return; }
+  if (!personneCourante.periodes) personneCourante.periodes = [];
+  var n = 1;
+  if (periodeCouranteIdx >= 0) {
+    var ancienne = personneCourante.periodes[periodeCouranteIdx];
+    personneCourante.periodes[periodeCouranteIdx] = { id: ancienne.id || genId(), type: type, debut: debut, fin: fin, note: note };
+  } else {
+    var pas = parseInt(document.getElementById('perRepeter').value, 10) || 0;
+    var jusqua = document.getElementById('perJusqua').value;
+    if (pas && !jusqua) { showToast("Indiquez jusqu'à quand répéter."); return; }
+    var longueur = Math.round((new Date(fin + 'T00:00:00') - new Date(debut + 'T00:00:00')) / 86400000);
+    var d = debut; n = 0;
+    do {
+      personneCourante.periodes.push({ id: genId(), type: type, debut: d, fin: addJours(d, longueur), note: note });
+      n++; d = addJours(d, pas * 7);
+    } while (pas && d <= jusqua && n < 60);
+  }
+  fermerModalPeriode(); enregistrerPersonneCourante();
+  showToast(n > 1 ? n + ' périodes ajoutées !' : 'Période enregistrée !');
+}
+function supprimerPeriode() {
+  if (periodeCouranteIdx < 0 || !confirm('Supprimer cette période ?')) return;
+  personneCourante.periodes.splice(periodeCouranteIdx, 1);
+  fermerModalPeriode(); enregistrerPersonneCourante();
+  showToast('Période supprimée.');
 }
 
 // ══════════════════════════════════════
@@ -1770,6 +2133,8 @@ document.addEventListener('keydown', function(e) {
     if (document.getElementById('overlayC').classList.contains('open')) { e.preventDefault(); sauvegarderCreneau(); }
     else if (document.getElementById('overlayClient').classList.contains('open')) { e.preventDefault(); sauvegarderClient(); }
     else if (document.getElementById('overlayDevis').classList.contains('open')) { e.preventDefault(); sauvegarderDevis(); }
+    else if (document.getElementById('overlayPersonne').classList.contains('open')) { e.preventDefault(); sauvegarderPersonne(); }
+    else if (document.getElementById('overlayPeriode').classList.contains('open')) { e.preventDefault(); sauvegarderPeriode(); }
   }
 });
 </script>
