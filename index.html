@@ -236,6 +236,12 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .m-creneau.termine  { background: var(--rouge-c); border-left: 3px solid #0F6E56; color: #0F6E56; }
 .m-creneau.annule   { background: #c5d3ce; border-left: 3px solid var(--rouge); color: var(--rouge); opacity: 0.7; }
 .m-creneau.en_cours { background: #E1F5EE; border-left: 3px solid var(--brun); color: var(--brun); }
+.creneau.absence, .m-creneau.absence { background: repeating-linear-gradient(45deg, #F1EFE8, #F1EFE8 6px, #E7E4DA 6px, #E7E4DA 12px); border-left: 3px solid var(--gris); color: var(--texte-s); box-shadow: none; }
+.absence .cr-nom { color: var(--texte); }
+.absence.abs-ecole { border-left-color: #2E5A88; }
+.absence.abs-conges { border-left-color: #639922; }
+.absence.abs-maladie { border-left-color: #A32D2D; }
+.absence.abs-accident { border-left-color: #D85A30; }
 .m-creneau b { 
   display: block; 
   white-space: normal; 
@@ -967,7 +973,7 @@ function renderAgenda() {
   var colonnesParJour = {};
   jours.forEach(function(d) {
     var ds = fmt(d);
-    var tousJour = DB.interventions.filter(function(iv) { return fmt(iv.date) === ds && iv.heureDebut && matchRecherche(iv); });
+    var tousJour = creneauxEtAbsences(ds).filter(function(iv) { return fmt(iv.date) === ds && iv.heureDebut && matchRecherche(iv); });
     colonnesParJour[ds] = calculerColonnes(tousJour, H_HAUTEUR);
   });
 
@@ -976,7 +982,7 @@ function renderAgenda() {
     body += '<div class="grid-row"><div class="hl">' + h + 'h</div>';
     jours.forEach(function(d) {
       var ds = fmt(d);
-      var ici = DB.interventions.filter(function(iv) { return fmt(iv.date) === ds && iv.heureDebut && heure2min(iv.heureDebut) >= h * 60 && heure2min(iv.heureDebut) < (h + 1) * 60 && matchRecherche(iv); });
+      var ici = creneauxEtAbsences(ds).filter(function(iv) { return fmt(iv.date) === ds && iv.heureDebut && heure2min(iv.heureDebut) >= h * 60 && heure2min(iv.heureDebut) < (h + 1) * 60 && matchRecherche(iv); });
       var colonnes = colonnesParJour[ds];
       body += '<div class="gc" onclick="ouvrirNouveauCreneau(\'' + ds + '\',\'' + h + ':00\')">';
       ici.forEach(function(iv) {
@@ -1072,7 +1078,7 @@ function renderJour() {
     dayCol.className = 'm-grid-day-col';
     var colContent = '';
     for(var h=H_DEBUT; h<H_FIN; h++) { colContent += '<div style="height:50px; border-bottom:1px solid #f9f9f9; box-sizing:border-box;" onclick="ouvrirNouveauCreneau(\''+dStr+'\', \''+h+':00\')"></div>'; }
-    var ivsJour = DB.interventions.filter(function(iv) { return fmt(iv.date) === dStr && matchRecherche(iv); });
+    var ivsJour = creneauxEtAbsences(dStr).filter(function(iv) { return fmt(iv.date) === dStr && matchRecherche(iv); });
     var colsInfo = calculerColonnes(ivsJour, 50);
     ivsJour.forEach(function(iv) {
       var c = DB.clients.find(function(x) { return x.id === iv.clientId; });
@@ -1171,7 +1177,37 @@ function ouvrirNouveauCreneau(dateStr, heure) {
   setTimeout(function(){document.getElementById('inputClient').focus();},100);
 }
 
+// ══════════════════════════════════════
+//  ABSENCES DANS L'AGENDA (bloc de 8h à 16h, du lundi au vendredi)
+// ══════════════════════════════════════
+var ABS_DEBUT = '08:00', ABS_FIN = '16:00';
+function absencesDuJourAgenda(ds) {
+  if (!estEmploye()) return [];          // les cogérants ont la ligne de la semaine
+  var p = maFiche();
+  var j = new Date(ds + 'T00:00:00').getDay();
+  if (!p || j === 0 || j === 6) return [];
+  var res = [];
+  (p.periodes || []).forEach(function(per, idx) {
+    if (per.debut <= ds && ds <= (per.fin || per.debut)) {
+      var t = typeAbs(per.type), cle = per.id || ('#' + idx);
+      res.push({ id: 'abs:' + cle, absence: true, date: ds, heureDebut: ABS_DEBUT, heureFin: ABS_FIN,
+        nomLibre: t.ic + ' ' + t.lib, statut: 'absence abs-' + (TYPES_ABS[per.type] ? per.type : 'absence'),
+        taches: per.note ? [per.note] : [] });
+    }
+  });
+  return res;
+}
+function creneauxEtAbsences(ds) { return DB.interventions.concat(absencesDuJourAgenda(ds)); }
+function ouvrirAbsence(cle) {
+  showPage('moi');
+  var p = maFiche();
+  if (!p) return;
+  var idx = cle.charAt(0) === '#' ? parseInt(cle.slice(1), 10) : (p.periodes || []).findIndex(function(x) { return x.id === cle; });
+  if (idx >= 0) ouvrirModalPeriode(idx);
+}
+
 function ouvrirCreneau(id) {
+  if (String(id).indexOf('abs:') === 0) { ouvrirAbsence(String(id).slice(4)); return; }
   var iv=DB.interventions.find(function(x){return x.id===id;});
   if(!iv) return;
   creneauCourant=iv; tachesCreneau=(iv.taches||[]).slice();
