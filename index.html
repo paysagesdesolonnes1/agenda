@@ -2038,15 +2038,16 @@ function eqJourHtml(ds) {
 }
 
 // --- Dans l'agenda : une ligne discrète pour la semaine ---
-function joursTxt(idx) {
-  var noms = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+// Jours d'absence dans la semaine : « le 24 », « du 21 au 23 », « le 22 et le 25 »
+function joursTxt(idx, jours) {
+  var num = function(k) { return new Date(jours[k] + 'T00:00:00').getDate(); };
   var groupes = [], deb = idx[0], prec = idx[0];
   for (var k = 1; k <= idx.length; k++) {
     if (k < idx.length && idx[k] === prec + 1) { prec = idx[k]; continue; }
-    groupes.push(deb === prec ? noms[deb] : noms[deb] + '–' + noms[prec]);
+    groupes.push(deb === prec ? 'le ' + num(deb) : 'du ' + num(deb) + ' au ' + num(prec));
     if (k < idx.length) { deb = prec = idx[k]; }
   }
-  return groupes.join(', ');
+  return groupes.join(' et ');
 }
 function renderBandeauEquipe() {
   var el = document.getElementById('bandeauEquipe');
@@ -2064,7 +2065,7 @@ function renderBandeauEquipe() {
     Object.keys(idxParType).forEach(function(t) {
       var idx = idxParType[t];
       var toute = [0, 1, 2, 3, 4].every(function(i) { return idx.indexOf(i) >= 0; });
-      (parType[t] = parType[t] || []).push(nomCourt(p) + (toute ? '' : ' (' + joursTxt(idx) + ')'));
+      (parType[t] = parType[t] || []).push(nomCourt(p) + (toute ? '' : ' ' + joursTxt(idx, jours)));
     });
   });
   el.innerHTML = Object.keys(TYPES_ABS).filter(function(t) { return parType[t]; }).map(function(t) {
