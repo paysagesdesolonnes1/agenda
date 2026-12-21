@@ -328,7 +328,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
  <div id="loginScreen" style="display:none">
   <div style="font-size: 2rem;">🌿</div>
   <h2>Paysages des Olonnes</h2>
-  <input type="email" id="loginEmail" placeholder="Votre email" style="margin-bottom: 8px;" onkeydown="if(event.key==='Enter')document.getElementById('loginInput').focus()">
+  <input type="text" id="loginEmail" placeholder="Identifiant ou email" autocapitalize="off" autocomplete="username" style="margin-bottom: 8px;" onkeydown="if(event.key==='Enter')document.getElementById('loginInput').focus()">
   <input type="password" id="loginInput" placeholder="Mot de passe" onkeydown="if(event.key==='Enter')verifierConnexion()">
   <button onclick="verifierConnexion()">Se connecter</button>
   <div class="err" id="loginErr">Identifiants incorrects.</div>
@@ -2143,14 +2143,70 @@ function afficherFichePersonne(id, noHistory) {
 }
 
 // --- Compte de connexion d'un employé / apprenti (réservé aux cogérants) ---
+var DOMAINE_COMPTES = 'paysagesdesolonnes.fr';
+// « jules » devient « jules@paysagesdesolonnes.fr »
+function identifiantComplet(t) { t = (t || '').trim().toLowerCase(); return t && t.indexOf('@') < 0 ? t + '@' + DOMAINE_COMPTES : t; }
+function identifiantCourt(email) { email = email || ''; var fin = '@' + DOMAINE_COMPTES; return email.slice(-fin.length) === fin ? email.slice(0, -fin.length) : email; }
+function motDePasseAuHasard() {
+  var c = 'abcdefghjkmnpqrstuvwxyz23456789', m = '';
+  for (var i = 0; i < 10; i++) m += c[Math.floor(Math.random() * c.length)];
+  return m;
+}
+
 function compteHtml(p) {
   if (estEmploye() || p.role === 'gerant') return '';
   var a = (DB.acces || []).find(function(x) { return x.personne_id === p.id && x.role === 'employe'; });
+  var champ = 'padding:7px 10px;border:1px solid var(--border);border-radius:7px;font-size:14px;min-width:0';
   var corps = a
-    ? '✅ Peut se connecter avec <b>' + (a.email || 'son compte') + '</b>. <button class="btn btn-sm btn-rouge" style="margin-left:6px" onclick="retirerAcces(\'' + p.id + '\')">Retirer l\'accès</button>'
-    : 'Pas encore de compte. Créez-le dans Supabase (Authentication → Users → Add user), puis indiquez son email ici :'
-      + '<div style="display:flex;gap:6px;margin-top:8px"><input type="email" id="emailCompte" placeholder="email du compte" style="flex:1;min-width:0;padding:7px 10px;border:1px solid var(--border);border-radius:7px;font-size:14px"><button class="btn btn-sm btn-vert" onclick="lierCompte(\'' + p.id + '\')">Donner l\'accès</button></div>';
+    ? '✅ Se connecte avec l\'identifiant <b>' + identifiantCourt(a.email) + '</b>'
+      + '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-sm" onclick="changerMotDePasse(\'' + p.id + '\')">🔑 Changer le mot de passe</button>'
+      + '<button class="btn btn-sm btn-rouge" onclick="supprimerCompte(\'' + p.id + '\')">Supprimer le compte</button></div>'
+    : 'Pas encore de compte. Choisissez un identifiant et un mot de passe à lui donner :'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">'
+      + '<input type="text" id="idCompte" placeholder="identifiant" autocapitalize="off" autocomplete="off" value="' + escAttr((p.prenom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9.-]/g, '')) + '" style="' + champ + '">'
+      + '<div style="display:flex;gap:4px"><input type="text" id="mdpCompte" placeholder="mot de passe" autocomplete="off" value="' + motDePasseAuHasard() + '" style="flex:1;' + champ + '"><button class="btn btn-sm" title="Autre mot de passe" onclick="document.getElementById(\'mdpCompte\').value=motDePasseAuHasard()">🎲</button></div></div>'
+      + '<div style="font-size:11px;color:var(--texte-s);margin:4px 0 8px">Il se connectera avec cet identifiant (sans @) et ce mot de passe. Notez-les avant de valider.</div>'
+      + '<button class="btn btn-sm btn-vert" onclick="creerCompte(\'' + p.id + '\')">Créer le compte</button>';
   return '<div class="titre-fiche">Accès à l\'agenda</div><div class="cal-ecole" style="font-size:13px">' + corps + '</div>';
+}
+
+// Appelle la fonction « comptes » qui tourne chez Supabase
+function appelComptes(corps) {
+  return fetch(DB.supabaseUrl + '/functions/v1/comptes', { method: 'POST', headers: sbHeaders(), body: JSON.stringify(corps) })
+    .catch(function() { throw new Error('Pas de réseau, ou la fonction « comptes » n\'est pas déployée.'); })
+    .then(function(r) {
+      return r.json().catch(function() { return {}; }).then(function(j) {
+        if (!r.ok || j.erreur) throw new Error(j.erreur || (r.status === 404 ? 'La fonction « comptes » n\'est pas déployée.' : 'Erreur ' + r.status));
+        return j;
+      });
+    });
+}
+function creerCompte(pid) {
+  var ident = document.getElementById('idCompte').value.trim();
+  var mdp = document.getElementById('mdpCompte').value;
+  if (!ident) { showToast('Choisissez un identifiant.'); return; }
+  if (mdp.length < 8) { showToast('Mot de passe : 8 caractères minimum.'); return; }
+  showToast('Création du compte...');
+  appelComptes({ action: 'creer', personneId: pid, email: identifiantComplet(ident), motDePasse: mdp })
+    .then(function() {
+      rechargerAcces();
+      alert('Compte créé !\n\nIdentifiant : ' + identifiantCourt(identifiantComplet(ident)) + '\nMot de passe : ' + mdp + '\n\nDonnez-lui ces informations.');
+    })
+    .catch(function(e) { showToast(e.message); });
+}
+function changerMotDePasse(pid) {
+  var mdp = prompt('Nouveau mot de passe (8 caractères minimum) :', motDePasseAuHasard());
+  if (mdp === null) return;
+  if (mdp.length < 8) { showToast('Mot de passe : 8 caractères minimum.'); return; }
+  appelComptes({ action: 'motdepasse', personneId: pid, motDePasse: mdp })
+    .then(function() { alert('Mot de passe changé.\n\nNouveau mot de passe : ' + mdp); })
+    .catch(function(e) { showToast(e.message); });
+}
+function supprimerCompte(pid) {
+  if (!confirm("Supprimer son compte ? Il ne pourra plus se connecter. Ses créneaux et sa fiche sont conservés.")) return;
+  appelComptes({ action: 'supprimer', personneId: pid })
+    .then(function() { showToast('Compte supprimé.'); rechargerAcces(); })
+    .catch(function(e) { showToast(e.message); });
 }
 function appelRpc(nom, args) {
   return fetch(DB.supabaseUrl + '/rest/v1/rpc/' + nom, { method: 'POST', headers: sbHeaders(), body: JSON.stringify(args) })
@@ -2492,7 +2548,7 @@ document.addEventListener('keydown', function(e) {
   }
 
   async function verifierConnexion() {
-    const email = document.getElementById('loginEmail').value.trim();
+    const email = identifiantComplet(document.getElementById('loginEmail').value);
     const password = document.getElementById('loginInput').value;
     const errorDiv = document.getElementById('loginErr');
     const btn = document.querySelector('#loginScreen button');
