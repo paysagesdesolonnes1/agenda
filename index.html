@@ -153,6 +153,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .fg label { display: block; font-size: 11px; font-weight: 600; color: var(--texte-s); margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.4px; }
 .fg input, .fg textarea, .fg select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 14px; color: var(--texte); background: white; appearance: none; -webkit-appearance: none; }
 .fg input:focus, .fg textarea:focus, .fg select:focus { outline: none; border-color: var(--vert); }
+.fg input:disabled, .fg textarea:disabled, .fg select:disabled { background: var(--gris-c); color: var(--texte-s); opacity: 1; -webkit-text-fill-color: var(--texte-s); }
 .fr2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
 .ac-list { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border); border-radius: 7px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); z-index: 30; max-height: 160px; overflow-y: auto; margin-top: 2px; }
@@ -309,6 +310,16 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .sem.auj { box-shadow:0 0 0 2px var(--vert); }
 .sem.passe { opacity:.55; }
 .sem-ic { position:absolute; top:-7px; right:-6px; font-size:12px; }
+.reserve-employe { display:none !important; }
+body.mode-employe .reserve-employe { display:block !important; }
+body.mode-employe .reserve-cogerant { display:none !important; }
+.lecture-seule-info { display:none; font-size:12px; color:var(--brun); background:var(--brun-c); border-radius:7px; padding:6px 10px; margin-bottom:12px; }
+.chips-eq { display:flex; flex-wrap:wrap; gap:6px; }
+.chip-eq { border:1px solid var(--border); background:white; border-radius:20px; padding:6px 12px; font-size:13px; cursor:pointer; color:var(--texte); }
+.chip-eq.on { background:var(--vert); border-color:var(--vert); color:white; font-weight:600; }
+.chip-eq.absent { border-style:dashed; color:var(--texte-s); }
+.chip-eq.absent.on { background:var(--brun); border-color:var(--brun); color:white; }
+.chip-eq:disabled { cursor:default; }
 #loginScreen .err { color: #A32D2D; font-size: 13px; display: none; }
   
 </style>
@@ -332,10 +343,11 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 <nav>
   <div class="nav-logo">🌿 Paysages des Olonnes</div>
   <div class="nav-tabs">
-    <div class="nav-tab active" onclick="showPage('agenda')">Agenda</div>
-    <div class="nav-tab" onclick="showPage('clients')">Répertoire</div>
-    <div class="nav-tab" onclick="showPage('equipe')">Équipe</div>
-    <div class="nav-tab" onclick="showPage('params')">Paramètres</div>
+    <div class="nav-tab active" data-page="agenda" onclick="showPage('agenda')">Agenda</div>
+    <div class="nav-tab reserve-cogerant" data-page="clients" onclick="showPage('clients')">Répertoire</div>
+    <div class="nav-tab reserve-cogerant" data-page="equipe" onclick="showPage('equipe')">Équipe</div>
+    <div class="nav-tab reserve-employe" data-page="moi" onclick="showPage('moi')">Mon calendrier</div>
+    <div class="nav-tab reserve-cogerant" data-page="params" onclick="showPage('params')">Paramètres</div>
   </div>
   <button class="nav-notif" onclick="toggleRappels()">🔔
     <div class="notif-badge" id="notifBadge" style="display:none">0</div>
@@ -429,7 +441,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
       <button class="btn btn-vert btn-sm" onclick="ajouterTachePredef()">Ajouter</button>
     </div>
   </div>
-  <div class="param-s">
+  <div class="param-s" style="display:none">
     <h3>Collaborateurs</h3>
     <div id="collabList" style="margin-bottom:10px"></div>
     <div style="display:flex;gap:6px;max-width:550px;margin:0 auto;">
@@ -446,6 +458,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 <div class="overlay" id="overlayC">
   <div class="modal">
     <h3 id="modalCTitre">Nouveau créneau</h3>
+    <div class="lecture-seule-info" id="infoLectureSeule">🔒 Créneau saisi par quelqu'un d'autre : consultation seulement. « Dupliquer » pour en créer un à votre nom.</div>
     <div class="fg">
       <label>Client</label>
       <div style="display:flex;gap:6px">
@@ -453,7 +466,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
           <input type="text" id="inputClient" placeholder="Tapez un nom..." oninput="filtrerAC()" autocomplete="off">
           <div id="acList" class="ac-list" style="display:none"></div>
         </div>
-        <button class="btn btn-sm btn-vert" onclick="creerClientRapide()" title="Enregistrer ce nom comme nouveau client">+ Client</button>
+        <button class="btn btn-sm btn-vert reserve-cogerant" onclick="creerClientRapide()" title="Enregistrer ce nom comme nouveau client">+ Client</button>
       </div>
     </div>
     <div class="fg">
@@ -469,10 +482,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
         <button class="btn btn-sm" onclick="ajouterTacheCreneau()">+</button>
       </div>
     </div>
-    <div class="fr2">
-      <div class="fg"><label>Date</label><input type="date" id="inputDate" onchange="majDispoJour()"></div>
-      <div class="fg"><label>Collaborateur</label><select id="inputCollab"><option value="">—</option></select></div>
-    </div>
+    <div class="fg"><label>Date</label><input type="date" id="inputDate" onchange="majDispoJour()"></div>
     <div class="fr2">
       <div class="fg">
         <label>Heure début</label>
@@ -482,6 +492,10 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
         <label>Heure fin</label>
         <input type="time" id="inputHFin" onchange="majDureeCreneau()">
       </div>
+    </div>
+    <div class="fg">
+      <label>Équipe sur le chantier</label>
+      <div class="chips-eq" id="chipsEquipe"></div>
     </div>
     <div class="fr2">
       <div class="fg">
@@ -520,7 +534,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
       <button class="btn" onclick="fermerModalC()">Annuler</button>
       <button class="btn btn-rouge" id="btnSuppC" style="display:none" onclick="supprimerCreneau()">Supprimer</button>
       <button class="btn" id="btnDupliquerC" style="background: var(--gris-c);" onclick="dupliquerCreneau()">Dupliquer</button>
-      <button class="btn btn-vert" onclick="sauvegarderCreneau()">Enregistrer</button>
+      <button class="btn btn-vert" id="btnEnregC" onclick="sauvegarderCreneau()">Enregistrer</button>
     </div>
   </div>
 </div>
@@ -603,7 +617,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 
 <div class="overlay" id="overlayNotes">
   <div class="modal">
-    <h3>📝 Notes</h3>
+    <h3 id="titreNotes">📝 Notes</h3>
     <textarea id="notesContenu" rows="12" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:14px;resize:vertical;" placeholder="Notez ici ce que vous voulez..."></textarea>
     <div class="modal-actions">
       <button class="btn" onclick="fermerNotes()">Fermer</button>
@@ -694,15 +708,103 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 
 // Démarrage (une seule fois, même si plusieurs choses l'appellent)
 var demarre = false;
+var UID = null; // identifiant du compte connecté
 function demarrer() {
   if (demarre) return;
   demarre = true;
   loadLocal();
+  if (UID) DB.uid = UID; else UID = DB.uid || null;
+  appliquerRole();
   renderAgenda();
-  if (DB.supabaseUrl && DB.supabaseKey) { syncMaintenant(); }
-  else { document.getElementById('loadingScreen').style.display = 'none'; }
   calculerRappels();
   setInterval(calculerRappels, 60000);
+  if (!DB.supabaseUrl || !DB.supabaseKey) { document.getElementById('loadingScreen').style.display = 'none'; return; }
+  chargerAcces().then(function(verifie) {
+    appliquerRole();
+    if (!DB.role) {
+      if (verifie) { compteNonActive(); }
+      else { document.getElementById('loadingScreen').style.display = 'none'; showToast('Connexion nécessaire pour la première ouverture.'); }
+      return;
+    }
+    syncMaintenant();
+  });
+}
+
+// ══════════════════════════════════════
+//  RÔLES : cogérant (tout) / employé-apprenti (agenda + son calendrier)
+// ══════════════════════════════════════
+function estEmploye() { return DB.role === 'employe'; }
+function maFiche() { return DB.personnel.find(function(p) { return p.id === DB.personneId; }) || null; }
+function monNom() { var p = maFiche(); return p ? nomComplet(p).trim() : ''; }
+function peutModifier(iv) { return !estEmploye() || (iv.creePar && iv.creePar === UID); }
+
+// Demande à Supabase le rôle du compte connecté. Renvoie true si la réponse a bien été reçue.
+function chargerAcces() {
+  if (!UID) return Promise.resolve(false);
+  return fetch(DB.supabaseUrl + '/rest/v1/acces?select=role,personne_id&user_id=eq.' + UID, { headers: sbHeaders() })
+    .then(function(r) {
+      if (r.status === 404) { DB.role = 'cogerant'; DB.personneId = null; return true; } // table pas encore créée
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json().then(function(rows) {
+        DB.role = rows.length ? rows[0].role : null;
+        DB.personneId = rows.length ? rows[0].personne_id : null;
+        return true;
+      });
+    })
+    .then(function(ok) { saveLocal(); return ok; })
+    .catch(function() { return false; }); // hors réseau : on garde le rôle déjà connu
+}
+
+function appliquerRole() {
+  var emp = estEmploye();
+  document.body.classList.toggle('mode-employe', emp);
+  document.getElementById('titreNotes').textContent = emp ? '📝 Mes notes' : '📝 Notes';
+  var actif = document.querySelector('.page.active');
+  if (emp && actif && (actif.id === 'page-clients' || actif.id === 'page-params' || (actif.id === 'page-equipe' && !document.querySelector('.nav-tab[data-page="moi"].active')))) showPage('agenda', true);
+}
+
+function compteNonActive() {
+  supabaseClient.auth.signOut().finally(function() {
+    localStorage.removeItem('paysages_db');
+    afficherLogin("Ce compte n'a pas encore accès à l'agenda. Demandez à un cogérant.");
+  });
+}
+
+function setLectureSeule(ro) {
+  ['inputClient','inputDate','inputHDeb','inputHFin','inputLieu','inputNote','inputStatut','selectTachePredef','inputNouvelleTache','inputNbOuvriers','inputNbApprentis'].forEach(function(id) {
+    var el = document.getElementById(id); if (el) el.disabled = ro;
+  });
+  document.querySelectorAll('#overlayC .compteur button, #tachesSelectList button, #overlayC .fg .btn-sm').forEach(function(b) { b.disabled = ro; });
+  document.getElementById('btnEnregC').style.display = ro ? 'none' : '';
+  if (ro) document.getElementById('btnSuppC').style.display = 'none';
+  document.getElementById('infoLectureSeule').style.display = ro ? 'block' : 'none';
+  renderChipsEquipe();
+}
+
+// Onglet « Mon calendrier » des employés et apprentis
+function afficherMonCalendrier() {
+  var vue = document.getElementById('vueFichePersonne');
+  document.getElementById('vueEquipe').style.display = 'none';
+  vue.style.display = 'block';
+  var p = maFiche();
+  if (!p) {
+    vue.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:24px">Votre fiche n\'est pas encore disponible. Vérifiez votre connexion ou demandez à un cogérant.</p>'
+      + '<div style="text-align:center"><button class="btn btn-rouge" onclick="seDeconnecter()">Se déconnecter</button></div>';
+    return;
+  }
+  afficherFichePersonne(p.id, true);
+}
+
+// Préparer l'appareil pour la personne qui se connecte
+function preparerUtilisateur(uid) {
+  var cache = null;
+  try { cache = JSON.parse(localStorage.getItem('paysages_db') || 'null'); } catch(e) {}
+  if (cache && cache.uid !== uid) {
+    // quelqu'un d'autre (ou l'ancienne version) a utilisé cet appareil : on ne garde rien de ses données
+    localStorage.removeItem('paysages_db');
+    if (cache.uid) { localStorage.removeItem('pdo_file'); FILE_ATTENTE = []; }
+  }
+  UID = uid;
 }
 
 // ══════════════════════════════════════
@@ -715,6 +817,11 @@ var DB = {
   collaborateurs: [],
   personnel: [],
   notes_globales: '',
+  notes_perso: '',
+  acces: [],
+  uid: null,
+  role: null,
+  personneId: null,
   supabaseUrl: 'https://bflforeyyvfapbfqnizw.supabase.co',
   supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmbGZvcmV5eXZmYXBiZnFuaXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3MjEyMTAsImV4cCI6MjA5MjI5NzIxMH0.R7vGuNufBfqULHKF0HD3AsFHHjY1Mjcd3p4_eO50n8Q',
 };
@@ -773,12 +880,16 @@ function showToast(msg) { var t=document.getElementById('toast'); t.textContent=
 //  NAVIGATION
 // ══════════════════════════════════════
 function showPage(id, noHistory) {
+  // Employés et apprentis : seulement l'agenda et leur calendrier
+  if (estEmploye() && (id === 'clients' || id === 'equipe' || id === 'params')) id = 'agenda';
+  if (!estEmploye() && id === 'moi') id = 'agenda';
   if (!noHistory) pushState({ page: id });
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.nav-tab').forEach(function(t){t.classList.remove('active');});
-  document.getElementById('page-'+id).classList.add('active');
-  var map={agenda:0,clients:1,equipe:2,params:3};
-  document.querySelectorAll('.nav-tab')[map[id]].classList.add('active');
+  document.getElementById('page-' + (id === 'moi' ? 'equipe' : id)).classList.add('active');
+  var onglet = document.querySelector('.nav-tab[data-page="' + id + '"]');
+  if (onglet) onglet.classList.add('active');
+  if (id === 'moi') { afficherMonCalendrier(); return; }
   if(id==='clients'){ document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
   if(id==='agenda'){renderAgenda();}
   if(id==='params'){renderParams();}
@@ -996,7 +1107,14 @@ function lireCompteur(id) {
   var v = parseInt(document.getElementById(id).value, 10);
   return (isNaN(v) || v < 0) ? 0 : v;
 }
+// Qui est sur le créneau : les prénoms si l'équipe est cochée, sinon les nombres
 function equipeTxt(iv) {
+  var ids = iv.equipe || [];
+  if (ids.length) {
+    var noms = ids.map(function(id) { var pe = DB.personnel.find(function(x) { return x.id === id; }); return pe ? nomCourt(pe) : null; }).filter(Boolean);
+    if (noms.length === ids.length) return noms.join(', ');
+    if (iv.collab) return iv.collab;
+  }
   var p = [];
   if (iv.nbOuvriers) p.push(iv.nbOuvriers + ' ouv.');
   if (iv.nbApprentis) p.push(iv.nbApprentis + ' app.');
@@ -1036,7 +1154,8 @@ function ouvrirNouveauCreneau(dateStr, heure) {
   document.getElementById('fgStatut').style.display='block';
   document.getElementById('inputStatut').value='planifie';
   document.getElementById('btnSuppC').style.display='none';
-  renderTaches(); peuplerCollab(); peuplerTagPredefs();
+  renderTaches(); equipeCreneau = (estEmploye() && DB.personneId) ? [DB.personneId] : []; peuplerTagPredefs();
+  setLectureSeule(false);
   
   majBoutonMapsCreneau(); majDispoJour();
   document.getElementById('overlayC').classList.add('open');
@@ -1061,7 +1180,8 @@ function ouvrirCreneau(id) {
   document.getElementById('inputStatut').value=iv.statut||'planifie';
   document.getElementById('fgStatut').style.display='block';
   document.getElementById('btnSuppC').style.display='inline-block';
-  renderTaches(); peuplerCollab(iv.collab); peuplerTagPredefs();
+  renderTaches(); equipeCreneau = equipeDe(iv); peuplerTagPredefs();
+  setLectureSeule(!peutModifier(iv));
   
   majBoutonMapsCreneau(); majDispoJour();
   document.getElementById('overlayC').classList.add('open');
@@ -1073,7 +1193,7 @@ function peuplerTagPredefs(){ var s = document.getElementById('selectTachePredef
 function ajouterTacheDepuisSelect() { var s = document.getElementById('selectTachePredef'); var t = s.value; if (t && !tachesCreneau.includes(t)) { tachesCreneau.push(t); renderTaches(); s.value = ''; } }
 function ajouterTacheCreneau(){var v=document.getElementById('inputNouvelleTache').value.trim();if(v&&!tachesCreneau.includes(v)){tachesCreneau.push(v);renderTaches();document.getElementById('inputNouvelleTache').value='';}}
 function retirerTache(i){tachesCreneau.splice(i,1);renderTaches();}
-function peuplerCollab(val){ var s=document.getElementById('inputCollab'); s.innerHTML='<option value="">—</option>'+DB.collaborateurs.map(function(c){return '<option value="'+c+'"'+(c===val?' selected':'')+'>'+c+'</option>';}).join(''); }
+function peuplerCollab(val){ var s=document.getElementById('inputCollab'); if(!s) return; var liste=DB.collaborateurs.slice(); if(val&&liste.indexOf(val)<0) liste.push(val); s.innerHTML='<option value="">—</option>'+liste.map(function(c){return '<option value="'+c+'"'+(c===val?' selected':'')+'>'+c+'</option>';}).join(''); }
 
 function filtrerAC(){
   var q=document.getElementById('inputClient').value.trim().toLowerCase();
@@ -1116,6 +1236,7 @@ function creerClientRapide() {
 }
 
 function sauvegarderCreneau(statutForce, enchainer){
+  if (creneauCourant && !peutModifier(creneauCourant)) { showToast('Ce créneau ne peut pas être modifié.'); return; }
   var clientV=document.getElementById('inputClient').value.trim();
   if(!clientV){showToast('Renseignez un client.');return;}
   var date=document.getElementById('inputDate').value;
@@ -1125,14 +1246,15 @@ function sauvegarderCreneau(statutForce, enchainer){
   var hFin = document.getElementById('inputHFin').value;
   if (!hFin) { var t = hDeb.split(':'); var h = (parseInt(t[0], 10) + 1) % 24; hFin = (h < 10 ? '0' + h : h) + ':' + t[1]; }
   if (hFin <= hDeb) { showToast('L\'heure de fin doit être après l\'heure de début.'); return; }
-  var iv=creneauCourant?Object.assign({},creneauCourant):{id:genId()};
+  var iv=creneauCourant?Object.assign({},creneauCourant):{id:genId(), creePar: UID};
   iv.clientId=clientSel?clientSel.id:null;
   iv.nomLibre=clientSel?null:clientV;
   iv.taches=[...tachesCreneau];
   iv.date=date; iv.heureDebut=hDeb; iv.heureFin=hFin;
   iv.lieu=document.getElementById('inputLieu').value;
   iv.note=document.getElementById('inputNote').value;
-  iv.collab=document.getElementById('inputCollab').value;
+  iv.equipe=equipeCreneau.slice();
+  iv.collab=iv.equipe.length ? nomsEquipe(iv.equipe) : (iv.collab||'');
   iv.nbOuvriers=lireCompteur('inputNbOuvriers');
   iv.nbApprentis=lireCompteur('inputNbApprentis');
   iv.statut=statutForce||document.getElementById('inputStatut').value||'planifie';
@@ -1154,7 +1276,7 @@ function sauvegarderCreneau(statutForce, enchainer){
 function marquerTermine(){sauvegarderCreneau('termine');}
 
 function supprimerCreneau(){
-  if(!creneauCourant||!confirm('Supprimer ce créneau ?')) return;
+  if(!creneauCourant||!peutModifier(creneauCourant)||!confirm('Supprimer ce créneau ?')) return;
   DB.interventions=DB.interventions.filter(function(x){return x.id!==creneauCourant.id;});
   saveLocal(); fermerModalC(); renderAgenda();
   syncDelete('intervention',creneauCourant.id);
@@ -1163,6 +1285,8 @@ function supprimerCreneau(){
 
 function dupliquerCreneau() {
   creneauCourant = null;
+  setLectureSeule(false);
+  if (estEmploye()) equipeCreneau = DB.personneId ? [DB.personneId] : [];
   document.getElementById('modalCTitre').textContent = 'Nouveau créneau (Copie)';
   document.getElementById('btnSuppC').style.display = 'none';
   document.getElementById('fgStatut').style.display = 'none';
@@ -1224,6 +1348,7 @@ function filtrerClients(){filtreAlpha='';afficherClients();}
 //  FICHE CLIENT
 // ══════════════════════════════════════
 function afficherFiche(id, noHistory) {
+  if (estEmploye()) return;
   if (!noHistory) pushState({ page: 'fiche', clientId: id });
   showPage('clients');
   var c = DB.clients.find(function(x){ return x.id === id; });
@@ -1284,7 +1409,7 @@ function afficherFiche(id, noHistory) {
     var bl=iv.statut==='termine'?'Terminé':iv.statut==='annule'?'Annulé':iv.statut==='en_cours'?'En cours':'Planifié';
     var dur=iv.heureDebut&&iv.heureFin?'('+duree(iv.heureDebut,iv.heureFin).toFixed(1)+'h)':'';
     var lesTaches = (iv.taches && iv.taches.length > 0) ? iv.taches.join(', ') : '—';
-    return '<div class="iv-item" onclick="ouvrirCreneau(\''+iv.id+'\')"><div class="iv-date"><div class="iv-jour">'+d.getDate()+'</div><div class="iv-mois">'+MOIS[d.getMonth()]+'</div></div><div style="flex:1"><div style="font-weight:500">'+lesTaches+' <span class="badge '+bc+'">'+bl+'</span></div><div style="font-size:12px;color:#5F5E5A;margin-top:2px">'+(iv.heureDebut||'')+' '+(iv.heureFin?'– '+iv.heureFin:'')+' '+dur+(iv.collab?' · '+iv.collab:'')+(equipeTxt(iv)?' · 👷 '+equipeTxt(iv):'')+'</div>'+(iv.note?'<div style="font-size:12px;color:#5F5E5A;font-style:italic">'+iv.note+'</div>':'')+'</div></div>';
+    return '<div class="iv-item" onclick="ouvrirCreneau(\''+iv.id+'\')"><div class="iv-date"><div class="iv-jour">'+d.getDate()+'</div><div class="iv-mois">'+MOIS[d.getMonth()]+'</div></div><div style="flex:1"><div style="font-weight:500">'+lesTaches+' <span class="badge '+bc+'">'+bl+'</span></div><div style="font-size:12px;color:#5F5E5A;margin-top:2px">'+(iv.heureDebut||'')+' '+(iv.heureFin?'– '+iv.heureFin:'')+' '+dur+(iv.collab?' · 👷 '+iv.collab:(equipeTxt(iv)?' · 👷 '+equipeTxt(iv):''))+'</div>'+(iv.note?'<div style="font-size:12px;color:#5F5E5A;font-style:italic">'+iv.note+'</div>':'')+'</div></div>';
   }).join('') : '<div style="color:#5F5E5A; font-style:italic; font-size:13px; max-width:600px; margin:0 auto; padding:0 10px;">Aucune intervention.</div>';
 
   fiche.innerHTML='<button class="back-btn" onclick="retourClients()">← Retour aux clients</button>'
@@ -1499,7 +1624,7 @@ function envoyerOp(op) {
     return r.text().then(function(t) {
       console.error('Supabase', r.status, t);
       var s = r.status;
-      return (s === 401 || s === 403 || s === 408 || s === 429 || s >= 500) ? 'reessayer' : 'refuse';
+      return (s === 401 || s === 408 || s === 429 || s >= 500) ? 'reessayer' : 'refuse'; // 403 = pas le droit
     });
   }).catch(function() { return 'reessayer'; });
 }
@@ -1552,7 +1677,8 @@ function syncSave(type, data) {
       taches: d.taches, date: d.date,
       heure_debut: d.heureDebut, heure_fin: d.heureFin,
       lieu: d.lieu, note: d.note, collab: d.collab, statut: d.statut,
-      nb_ouvriers: d.nbOuvriers || 0, nb_apprentis: d.nbApprentis || 0
+      nb_ouvriers: d.nbOuvriers || 0, nb_apprentis: d.nbApprentis || 0,
+      equipe: d.equipe || []
     };
     executer({ cle: 'interventions:' + row.id, methode: 'POST', chemin: 'interventions', corps: [row] });
 
@@ -1584,6 +1710,8 @@ function _parseInterventions(list) {
     iv.nomLibre   = iv.nom_libre;
     iv.heureDebut = iv.heure_debut;
     iv.heureFin   = iv.heure_fin;
+    iv.creePar    = iv.cree_par || null;
+    iv.equipe     = Array.isArray(iv.equipe) ? iv.equipe : [];
     iv.nbOuvriers  = iv.nb_ouvriers || 0;
     iv.nbApprentis = iv.nb_apprentis || 0;
     iv.taches = (typeof iv.taches === 'string' && iv.taches)
@@ -1604,8 +1732,11 @@ function chargerDepuisSupabase(avecConfig) {
     });
   };
   var lireOpt = function(table) { return lire(table).catch(function() { return null; }); }; // table pas encore créée : on continue
-  var reqs = [lire('clients'), lire('interventions'), lireOpt('personnel')];
-  if (avecConfig) reqs.push(lire('config'));
+  var emp = estEmploye();
+  // les employés ne voient des clients que le nom et l'adresse
+  var reqs = [lire(emp ? 'clients_annuaire' : 'clients'), lire('interventions'), lireOpt('personnel')];
+  reqs.push(avecConfig ? lire('config') : Promise.resolve(null));
+  reqs.push(lireOpt(emp ? 'notes_perso' : 'acces'));
   return Promise.all(reqs).then(function(results) {
     if (version !== modifsLocales || FILE_ATTENTE.length || envoisEnCours > 0) return false;
     DB.clients = results[0].map(function(c) {
@@ -1618,6 +1749,10 @@ function chargerDepuisSupabase(avecConfig) {
         if (!Array.isArray(pe.periodes)) { try { pe.periodes = pe.periodes ? JSON.parse(pe.periodes) : []; } catch(e) { pe.periodes = []; } }
         return pe;
       });
+    }
+    if (Array.isArray(results[4])) {
+      if (emp) DB.notes_perso = results[4].length ? (results[4][0].contenu || '') : '';
+      else DB.acces = results[4];
     }
     if (results[3]) {
       results[3].forEach(function(row) {
@@ -1694,6 +1829,11 @@ function loadLocal(){
     if(d.tachesPredef) DB.tachesPredef=d.tachesPredef;
     if(d.collaborateurs) DB.collaborateurs=d.collaborateurs;
     if(d.personnel) DB.personnel=d.personnel;
+    if(d.acces) DB.acces=d.acces;
+    if(d.notes_perso !== undefined) DB.notes_perso=d.notes_perso;
+    if(d.uid) DB.uid=d.uid;
+    if(d.role) DB.role=d.role;
+    if(d.personneId) DB.personneId=d.personneId;
     if(d.notes_globales !== undefined) DB.notes_globales=d.notes_globales;
     if(d.supabaseUrl) DB.supabaseUrl=d.supabaseUrl;
     if(d.supabaseKey) DB.supabaseKey=d.supabaseKey;
@@ -1825,6 +1965,7 @@ function personnelTrie() {
 
 // --- Dans l'agenda : petit compteur sous chaque jour ---
 function eqJourHtml(ds) {
+  if (estEmploye()) return '';
   // Noms des apprentis et ouvriers présents (sans les cogérants), du lundi au vendredi
   var equipe = personnelTrie().filter(function(p) { return p.role !== 'gerant'; });
   if (!equipe.length) return '';
@@ -1853,6 +1994,7 @@ function joursTxt(idx) {
 function renderBandeauEquipe() {
   var el = document.getElementById('bandeauEquipe');
   if (!el) return;
+  if (estEmploye()) { el.innerHTML = ''; return; }
   if (!DB.personnel.length) { el.innerHTML = ''; return; }
   var jours = [];
   for (var i = 0; i < 6; i++) { var d = new Date(semaine); d.setDate(d.getDate() + i); jours.push(fmt(d)); }
@@ -1875,9 +2017,54 @@ function renderBandeauEquipe() {
 }
 
 // --- Dans la fenêtre d'un créneau : qui est dispo ce jour-là ---
+// --- Choix de l'équipe d'un créneau ---
+var equipeCreneau = [];
+function equipeDe(iv) {
+  if (iv.equipe && iv.equipe.length) return iv.equipe.slice();
+  // anciens créneaux : on retrouve les personnes d'après le nom tapé
+  var noms = (iv.collab || '').split(',').map(function(n) { return n.trim().toLowerCase(); }).filter(Boolean);
+  return DB.personnel.filter(function(pe) {
+    return noms.indexOf(nomComplet(pe).trim().toLowerCase()) >= 0 || noms.indexOf((pe.prenom || '').toLowerCase()) >= 0;
+  }).map(function(pe) { return pe.id; });
+}
+function nomsEquipe(ids) {
+  return ids.map(function(id) { var pe = DB.personnel.find(function(x) { return x.id === id; }); return pe ? nomComplet(pe).trim() : null; }).filter(Boolean).join(', ');
+}
+function renderChipsEquipe() {
+  var el = document.getElementById('chipsEquipe');
+  if (!el) return;
+  var liste = personnelTrie();
+  if (!liste.length) { el.innerHTML = '<span style="font-size:12px;color:var(--texte-s)">Ajoutez votre équipe dans l\'onglet Équipe.</span>'; return; }
+  var ds = document.getElementById('inputDate').value;
+  var bloque = estEmploye() || document.getElementById('inputDate').disabled;
+  el.innerHTML = liste.map(function(pe) {
+    var on = equipeCreneau.indexOf(pe.id) >= 0;
+    var a = ds ? absenceDuJour(pe, ds) : null;
+    return '<button type="button" class="chip-eq' + (on ? ' on' : '') + (a ? ' absent' : '') + '"' + (bloque ? ' disabled' : '')
+      + ' title="' + escAttr(a ? typeAbs(a.type).lib + ' ce jour-là' : '') + '" onclick="basculerEquipe(\'' + pe.id + '\')">'
+      + (a ? typeAbs(a.type).ic + ' ' : '') + nomCourt(pe) + '</button>';
+  }).join('');
+}
+function basculerEquipe(id) {
+  var i = equipeCreneau.indexOf(id);
+  if (i >= 0) equipeCreneau.splice(i, 1); else equipeCreneau.push(id);
+  // les compteurs suivent : apprentis d'un côté, les autres de l'autre
+  var nbO = 0, nbA = 0;
+  equipeCreneau.forEach(function(pid) {
+    var pe = DB.personnel.find(function(x) { return x.id === pid; });
+    if (pe) { if (pe.role === 'apprenti') nbA++; else nbO++; }
+  });
+  document.getElementById('inputNbOuvriers').value = nbO;
+  document.getElementById('inputNbApprentis').value = nbA;
+  renderChipsEquipe();
+}
+
 function majDispoJour() {
+  renderChipsEquipe();
   var el = document.getElementById('dispoJour');
   if (!el) return;
+  el.innerHTML = ''; return; // les absences sont maintenant indiquées sur les noms de l'équipe
+  if (estEmploye()) { el.innerHTML = ''; return; }
   var ds = document.getElementById('inputDate').value;
   if (!ds || !DB.personnel.length) { el.innerHTML = ''; return; }
   var pres = [], abs = [];
@@ -1911,11 +2098,12 @@ function retourEquipe() {
 
 // --- Fiche d'une personne ---
 function afficherFichePersonne(id, noHistory) {
+  if (estEmploye() && id !== DB.personneId) return;
   var p = DB.personnel.find(function(x) { return x.id === id; });
   if (!p) return;
   if (!noHistory) pushState({ page: 'personne', personneId: id });
   personneCourante = p;
-  showPage('equipe', true);
+  if (!estEmploye()) showPage('equipe', true);
   document.getElementById('vueEquipe').style.display = 'none';
   var fiche = document.getElementById('vueFichePersonne');
   fiche.style.display = 'block';
@@ -1941,15 +2129,52 @@ function afficherFichePersonne(id, noHistory) {
   var vide = function(txt) { return '<div style="color:#5F5E5A;font-style:italic;font-size:13px;max-width:600px;margin:0 auto 10px;padding:0 10px">' + txt + '</div>'; };
   var init = (((p.prenom || '')[0] || '') + ((p.nom || '')[0] || '')).toUpperCase();
 
-  fiche.innerHTML = '<button class="back-btn" onclick="retourEquipe()">← Retour à l\'équipe</button>'
-    + '<div class="fiche-header" style="max-width:600px;margin:0 auto 16px auto;"><div class="fiche-init">' + init + '</div><div style="flex:1"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="font-size:18px;font-weight:600">' + nomComplet(p) + '</div><span class="badge p">' + (ROLES[p.role] || '') + '</span><button class="btn btn-sm" onclick="ouvrirModalPersonne(\'' + p.id + '\')">Modifier</button></div>'
+  fiche.innerHTML = '<button class="back-btn reserve-cogerant" onclick="retourEquipe()">← Retour à l\'équipe</button>'
+    + '<div class="fiche-header" style="max-width:600px;margin:0 auto 16px auto;"><div class="fiche-init">' + init + '</div><div style="flex:1"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="font-size:18px;font-weight:600">' + nomComplet(p) + '</div><span class="badge p">' + (ROLES[p.role] || '') + '</span><button class="btn btn-sm reserve-cogerant" onclick="ouvrirModalPersonne(\'' + p.id + '\')">Modifier</button></div>'
     + (p.notes ? '<div style="font-size:12px;color:#5F5E5A;font-style:italic;margin-top:4px">' + p.notes + '</div>' : '') + '</div></div>'
+    + compteHtml(p)
     + (avecCal ? calendrierEcoleHtml(p) : '')
     + (stats ? '<div class="titre-fiche">Bilan ' + annee + ' (jours ouvrés)</div><div class="stats-row" style="max-width:600px;margin:0 auto 16px">' + stats + '</div>' : '')
     + '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span>' + (avecCal ? 'Congés et absences à venir' : 'À venir / en cours') + '</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalPeriode()">+ Période</button></div>'
     + (aVenir.length ? aVenir.map(item).join('') : vide("Rien de prévu : en entreprise."))
     + '<div class="titre-fiche">Passées</div>'
-    + (passees.length ? passees.map(item).join('') : vide('Aucune.'));
+    + (passees.length ? passees.map(item).join('') : vide('Aucune.'))
+    + (estEmploye() ? '<div style="text-align:center;margin:24px 0"><button class="btn btn-rouge" onclick="seDeconnecter()">Se déconnecter</button></div>' : '');
+}
+
+// --- Compte de connexion d'un employé / apprenti (réservé aux cogérants) ---
+function compteHtml(p) {
+  if (estEmploye() || p.role === 'gerant') return '';
+  var a = (DB.acces || []).find(function(x) { return x.personne_id === p.id && x.role === 'employe'; });
+  var corps = a
+    ? '✅ Peut se connecter avec <b>' + (a.email || 'son compte') + '</b>. <button class="btn btn-sm btn-rouge" style="margin-left:6px" onclick="retirerAcces(\'' + p.id + '\')">Retirer l\'accès</button>'
+    : 'Pas encore de compte. Créez-le dans Supabase (Authentication → Users → Add user), puis indiquez son email ici :'
+      + '<div style="display:flex;gap:6px;margin-top:8px"><input type="email" id="emailCompte" placeholder="email du compte" style="flex:1;min-width:0;padding:7px 10px;border:1px solid var(--border);border-radius:7px;font-size:14px"><button class="btn btn-sm btn-vert" onclick="lierCompte(\'' + p.id + '\')">Donner l\'accès</button></div>';
+  return '<div class="titre-fiche">Accès à l\'agenda</div><div class="cal-ecole" style="font-size:13px">' + corps + '</div>';
+}
+function appelRpc(nom, args) {
+  return fetch(DB.supabaseUrl + '/rest/v1/rpc/' + nom, { method: 'POST', headers: sbHeaders(), body: JSON.stringify(args) })
+    .then(function(r) { return r.ok ? r.json() : r.text().then(function(t) { throw new Error(t); }); });
+}
+function rechargerAcces() {
+  return fetch(DB.supabaseUrl + '/rest/v1/acces?select=*', { headers: sbHeaders() })
+    .then(function(r) { return r.ok ? r.json() : []; })
+    .then(function(rows) { DB.acces = rows; saveLocal(); afficherFichePersonneSansSauter(); });
+}
+function lierCompte(pid) {
+  var email = (document.getElementById('emailCompte').value || '').trim();
+  if (!email) { showToast("Indiquez l'email du compte."); return; }
+  appelRpc('lier_compte', { p_email: email, p_personne: pid }).then(function(res) {
+    if (res === 'ok') { showToast('Accès donné !'); rechargerAcces(); }
+    else if (res === 'introuvable') showToast("Aucun compte Supabase avec cet email.");
+    else if (res === 'cogerant') showToast('Ce compte est celui d\'un cogérant.');
+    else showToast('Réponse inattendue : ' + res);
+  }).catch(function() { showToast('Impossible pour le moment (réseau ou fiche pas encore envoyée).'); });
+}
+function retirerAcces(pid) {
+  if (!confirm("Cette personne ne pourra plus se connecter à l'agenda. Continuer ?")) return;
+  appelRpc('retirer_acces', { p_personne: pid }).then(function() { showToast('Accès retiré.'); rechargerAcces(); })
+    .catch(function() { showToast('Impossible pour le moment.'); });
 }
 
 // --- Calendrier d'alternance : une case par semaine, on touche pour basculer école / entreprise ---
@@ -2134,9 +2359,16 @@ function supprimerPeriode() {
 // ══════════════════════════════════════
 //  NOTES & CONTRATS
 // ══════════════════════════════════════
-function ouvrirNotes() { document.getElementById('notesContenu').value = DB.notes_globales || ''; document.getElementById('overlayNotes').classList.add('open'); }
+function ouvrirNotes() { document.getElementById('notesContenu').value = estEmploye() ? (DB.notes_perso || '') : (DB.notes_globales || ''); document.getElementById('overlayNotes').classList.add('open'); }
 function fermerNotes() { document.getElementById('overlayNotes').classList.remove('open'); }
 function sauvegarderNotes() {
+  if (estEmploye()) {
+    DB.notes_perso = document.getElementById('notesContenu').value;
+    saveLocal();
+    executer({ cle: 'notes_perso', methode: 'POST', chemin: 'notes_perso', corps: [{ user_id: UID, contenu: DB.notes_perso }] });
+    fermerNotes(); showToast('Notes enregistrées !');
+    return;
+  }
   DB.notes_globales = document.getElementById('notesContenu').value;
   saveLocal();
   syncSave('config', { tachesPredef: DB.tachesPredef, collaborateurs: DB.collaborateurs, notes_globales: DB.notes_globales });
@@ -2276,9 +2508,13 @@ document.addEventListener('keydown', function(e) {
     }
     JETON = data.session.access_token;
     document.getElementById('loginInput').value = '';
-    document.getElementById('loginScreen').style.display = 'none';
-    if (demarre) { viderFile(); syncMaintenant(); }
-    else { document.getElementById('loadingScreen').style.display = 'flex'; demarrer(); }
+    if (demarre && UID === data.session.user.id) {
+      document.getElementById('loginScreen').style.display = 'none';
+      viderFile(); syncMaintenant();
+    } else {
+      preparerUtilisateur(data.session.user.id);
+      location.reload(); // on repart proprement avec le bon compte
+    }
   }
 
   function seDeconnecter() {
@@ -2295,6 +2531,7 @@ document.addEventListener('keydown', function(e) {
     var session = res.data && res.data.session;
     if (session) {
       JETON = session.access_token;
+      preparerUtilisateur(session.user.id);
       demarrer();
     } else if (!navigator.onLine && localStorage.getItem('paysages_db')) {
       // Pas de réseau sur le chantier : on affiche quand même ce qui est sur l'appareil
