@@ -320,6 +320,8 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .chip-eq.absent { border-style:dashed; color:var(--texte-s); }
 .chip-eq.absent.on { background:var(--brun); border-color:var(--brun); color:white; }
 .chip-eq:disabled { cursor:default; }
+.tag-absent { background:var(--brun-c) !important; color:var(--brun) !important; }
+.tag-absent button { color:var(--brun) !important; }
 #loginScreen .err { color: #A32D2D; font-size: 13px; display: none; }
   
 </style>
@@ -458,7 +460,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 <div class="overlay" id="overlayC">
   <div class="modal">
     <h3 id="modalCTitre">Nouveau créneau</h3>
-    <div class="lecture-seule-info" id="infoLectureSeule">🔒 Créneau saisi par quelqu'un d'autre : consultation seulement. « Dupliquer » pour en créer un à votre nom.</div>
+    <div class="lecture-seule-info" id="infoLectureSeule">🔒 Planifié par un cogérant : il compte pour vous, rien à refaire. Consultation seulement ; « Dupliquer » pour en faire une copie modifiable.</div>
     <div class="fg">
       <label>Client</label>
       <div style="display:flex;gap:6px">
@@ -495,9 +497,10 @@ body.mode-employe .reserve-cogerant { display:none !important; }
     </div>
     <div class="fg">
       <label>Équipe sur le chantier</label>
-      <div class="chips-eq" id="chipsEquipe"></div>
+      <div id="chipsEquipe" style="display:flex;flex-wrap:wrap;margin-bottom:6px"></div>
+      <select id="selectEquipe" onchange="ajouterEquipeDepuisSelect()"></select>
     </div>
-    <div class="fr2">
+    <div class="fr2" style="display:none">
       <div class="fg">
         <label>Ouvriers</label>
         <div class="compteur">
@@ -736,7 +739,13 @@ function demarrer() {
 function estEmploye() { return DB.role === 'employe'; }
 function maFiche() { return DB.personnel.find(function(p) { return p.id === DB.personneId; }) || null; }
 function monNom() { var p = maFiche(); return p ? nomComplet(p).trim() : ''; }
-function peutModifier(iv) { return !estEmploye() || (iv.creePar && iv.creePar === UID); }
+function peutModifier(iv) {
+  if (!estEmploye()) return true;
+  if (iv.creePar && iv.creePar === UID) return true;
+  // créneau saisi par un collègue avec moi dans l'équipe : je peux le modifier aussi
+  return !iv.parCogerant && !!iv.creePar && (iv.equipe || []).indexOf(DB.personneId) >= 0;
+}
+function peutSupprimer(iv) { return !estEmploye() || (!!iv.creePar && iv.creePar === UID); }
 
 // Demande à Supabase le rôle du compte connecté. Renvoie true si la réponse a bien été reçue.
 function chargerAcces() {
@@ -1182,6 +1191,7 @@ function ouvrirCreneau(id) {
   document.getElementById('btnSuppC').style.display='inline-block';
   renderTaches(); equipeCreneau = equipeDe(iv); peuplerTagPredefs();
   setLectureSeule(!peutModifier(iv));
+  if (!peutSupprimer(iv)) document.getElementById('btnSuppC').style.display = 'none';
   
   majBoutonMapsCreneau(); majDispoJour();
   document.getElementById('overlayC').classList.add('open');
@@ -1246,7 +1256,7 @@ function sauvegarderCreneau(statutForce, enchainer){
   var hFin = document.getElementById('inputHFin').value;
   if (!hFin) { var t = hDeb.split(':'); var h = (parseInt(t[0], 10) + 1) % 24; hFin = (h < 10 ? '0' + h : h) + ':' + t[1]; }
   if (hFin <= hDeb) { showToast('L\'heure de fin doit être après l\'heure de début.'); return; }
-  var iv=creneauCourant?Object.assign({},creneauCourant):{id:genId(), creePar: UID};
+  var iv=creneauCourant?Object.assign({},creneauCourant):{id:genId(), creePar: UID, parCogerant: !estEmploye()};
   iv.clientId=clientSel?clientSel.id:null;
   iv.nomLibre=clientSel?null:clientV;
   iv.taches=[...tachesCreneau];
@@ -1255,6 +1265,7 @@ function sauvegarderCreneau(statutForce, enchainer){
   iv.note=document.getElementById('inputNote').value;
   iv.equipe=equipeCreneau.slice();
   iv.collab=iv.equipe.length ? nomsEquipe(iv.equipe) : (iv.collab||'');
+  if (iv.equipe.length) { var nbs = compterEquipe(iv.equipe); iv.nbOuvriers = nbs[0]; iv.nbApprentis = nbs[1]; }
   iv.nbOuvriers=lireCompteur('inputNbOuvriers');
   iv.nbApprentis=lireCompteur('inputNbApprentis');
   iv.statut=statutForce||document.getElementById('inputStatut').value||'planifie';
@@ -1276,7 +1287,7 @@ function sauvegarderCreneau(statutForce, enchainer){
 function marquerTermine(){sauvegarderCreneau('termine');}
 
 function supprimerCreneau(){
-  if(!creneauCourant||!peutModifier(creneauCourant)||!confirm('Supprimer ce créneau ?')) return;
+  if(!creneauCourant||!peutSupprimer(creneauCourant)||!confirm('Supprimer ce créneau ?')) return;
   DB.interventions=DB.interventions.filter(function(x){return x.id!==creneauCourant.id;});
   saveLocal(); fermerModalC(); renderAgenda();
   syncDelete('intervention',creneauCourant.id);
@@ -1711,6 +1722,7 @@ function _parseInterventions(list) {
     iv.heureDebut = iv.heure_debut;
     iv.heureFin   = iv.heure_fin;
     iv.creePar    = iv.cree_par || null;
+    iv.parCogerant = !!iv.par_cogerant;
     iv.equipe     = Array.isArray(iv.equipe) ? iv.equipe : [];
     iv.nbOuvriers  = iv.nb_ouvriers || 0;
     iv.nbApprentis = iv.nb_apprentis || 0;
@@ -1737,6 +1749,7 @@ function chargerDepuisSupabase(avecConfig) {
   var reqs = [lire(emp ? 'clients_annuaire' : 'clients'), lire('interventions'), lireOpt('personnel')];
   reqs.push(avecConfig ? lire('config') : Promise.resolve(null));
   reqs.push(lireOpt(emp ? 'notes_perso' : 'acces'));
+  reqs.push(emp ? lireOpt('equipe_annuaire') : Promise.resolve(null));
   return Promise.all(reqs).then(function(results) {
     if (version !== modifsLocales || FILE_ATTENTE.length || envoisEnCours > 0) return false;
     DB.clients = results[0].map(function(c) {
@@ -1749,6 +1762,15 @@ function chargerDepuisSupabase(avecConfig) {
         if (!Array.isArray(pe.periodes)) { try { pe.periodes = pe.periodes ? JSON.parse(pe.periodes) : []; } catch(e) { pe.periodes = []; } }
         return pe;
       });
+    }
+    if (emp && Array.isArray(results[5])) {
+      // sa propre fiche complète + les collègues (dates et motif des absences)
+      var moi = DB.personnel.filter(function(pe) { return pe.id === DB.personneId; });
+      var collegues = results[5].filter(function(pe) { return pe.id !== DB.personneId; }).map(function(pe) {
+        return { id: pe.id, prenom: pe.prenom, nom: pe.nom, role: pe.role, collegue: true,
+          periodes: (pe.periodes || []).map(function(x) { return { debut: x.debut, fin: x.fin, type: x.type || 'absence' }; }) };
+      });
+      DB.personnel = moi.concat(collegues);
     }
     if (Array.isArray(results[4])) {
       if (emp) DB.notes_perso = results[4].length ? (results[4][0].contenu || '') : '';
@@ -1965,7 +1987,6 @@ function personnelTrie() {
 
 // --- Dans l'agenda : petit compteur sous chaque jour ---
 function eqJourHtml(ds) {
-  if (estEmploye()) return '';
   // Noms des apprentis et ouvriers présents (sans les cogérants), du lundi au vendredi
   var equipe = personnelTrie().filter(function(p) { return p.role !== 'gerant'; });
   if (!equipe.length) return '';
@@ -1994,7 +2015,6 @@ function joursTxt(idx) {
 function renderBandeauEquipe() {
   var el = document.getElementById('bandeauEquipe');
   if (!el) return;
-  if (estEmploye()) { el.innerHTML = ''; return; }
   if (!DB.personnel.length) { el.innerHTML = ''; return; }
   var jours = [];
   for (var i = 0; i < 6; i++) { var d = new Date(semaine); d.setDate(d.getDate() + i); jours.push(fmt(d)); }
@@ -2031,19 +2051,48 @@ function nomsEquipe(ids) {
   return ids.map(function(id) { var pe = DB.personnel.find(function(x) { return x.id === id; }); return pe ? nomComplet(pe).trim() : null; }).filter(Boolean).join(', ');
 }
 function renderChipsEquipe() {
-  var el = document.getElementById('chipsEquipe');
-  if (!el) return;
+  var el = document.getElementById('chipsEquipe'), sel = document.getElementById('selectEquipe');
+  if (!el || !sel) return;
   var liste = personnelTrie();
-  if (!liste.length) { el.innerHTML = '<span style="font-size:12px;color:var(--texte-s)">Ajoutez votre équipe dans l\'onglet Équipe.</span>'; return; }
   var ds = document.getElementById('inputDate').value;
-  var bloque = estEmploye() || document.getElementById('inputDate').disabled;
-  el.innerHTML = liste.map(function(pe) {
-    var on = equipeCreneau.indexOf(pe.id) >= 0;
+  var bloque = document.getElementById('inputDate').disabled;
+  // Étiquettes des personnes choisies
+  el.innerHTML = equipeCreneau.map(function(id) {
+    var pe = DB.personnel.find(function(x) { return x.id === id; });
+    var a = pe && ds ? absenceDuJour(pe, ds) : null;
+    return '<span class="tache-tag' + (a ? ' tag-absent' : '') + '" title="' + escAttr(a ? 'Absent ce jour-là' : '') + '">'
+      + (a ? typeAbs(a.type).ic + ' ' : '') + (pe ? nomCourt(pe) : '?')
+      + (bloque || pasSeRetirer(id) ? '' : '<button type="button" onclick="basculerEquipe(\'' + id + '\')">×</button>') + '</span>';
+  }).join('') || '<span style="font-size:12px;color:var(--texte-s)">Personne pour l\'instant.</span>';
+  // Menu déroulant : les disponibles d'abord, les absents à part
+  sel.style.display = bloque ? 'none' : '';
+  if (!liste.length) { sel.innerHTML = '<option value="">Ajoutez votre équipe dans l\'onglet Équipe</option>'; return; }
+  var dispo = [], absents = [];
+  liste.forEach(function(pe) {
+    if (equipeCreneau.indexOf(pe.id) >= 0) return;
     var a = ds ? absenceDuJour(pe, ds) : null;
-    return '<button type="button" class="chip-eq' + (on ? ' on' : '') + (a ? ' absent' : '') + '"' + (bloque ? ' disabled' : '')
-      + ' title="' + escAttr(a ? typeAbs(a.type).lib + ' ce jour-là' : '') + '" onclick="basculerEquipe(\'' + pe.id + '\')">'
-      + (a ? typeAbs(a.type).ic + ' ' : '') + nomCourt(pe) + '</button>';
-  }).join('');
+    var opt = '<option value="' + pe.id + '">' + (a ? typeAbs(a.type).ic + ' ' : '') + nomComplet(pe).trim() + '</option>';
+    (a ? absents : dispo).push(opt);
+  });
+  sel.innerHTML = '<option value="">+ Ajouter quelqu\'un…</option>'
+    + (dispo.length ? '<optgroup label="Disponibles ce jour">' + dispo.join('') + '</optgroup>' : '')
+    + (absents.length ? '<optgroup label="Absents ce jour">' + absents.join('') + '</optgroup>' : '');
+}
+// Un employé ne peut pas se retirer d'un créneau saisi par un collègue (sinon il le perdrait de vue)
+function pasSeRetirer(id) {
+  return estEmploye() && id === DB.personneId && !!creneauCourant && creneauCourant.creePar !== UID;
+}
+function ajouterEquipeDepuisSelect() {
+  var v = document.getElementById('selectEquipe').value;
+  if (v) basculerEquipe(v);
+}
+function compterEquipe(ids) {
+  var o = 0, a = 0;
+  ids.forEach(function(pid) {
+    var pe = DB.personnel.find(function(x) { return x.id === pid; });
+    if (pe) { if (pe.role === 'apprenti') a++; else o++; }
+  });
+  return [o, a];
 }
 function basculerEquipe(id) {
   var i = equipeCreneau.indexOf(id);
