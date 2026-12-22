@@ -188,6 +188,8 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .stat-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; text-align: center; }
 .stat-val { font-size: 22px; font-weight: 300; color: var(--vert); }
 .stat-lab { font-size: 11px; color: var(--texte-s); margin-top: 1px; }
+.stat-titre { font-size: 14px; font-weight: 700; color: var(--texte); line-height: 1.2; min-height: 34px; display: flex; align-items: center; justify-content: center; }
+.stat-sous { font-size: 11px; font-weight: 600; color: var(--vert-m); margin-top: 2px; }
 .iv-item { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 13px; display: flex; gap: 10px; cursor: pointer; margin: 0 auto 8px auto; max-width: 600px; }
 .titre-fiche { max-width: 600px; margin: 20px auto 10px auto; font-weight: 700; color: var(--vert); }
 .iv-item:active { border-color: var(--vert-m); }
@@ -1460,11 +1462,14 @@ function afficherFiche(id, noHistory) {
     if (contratH && (c.entretien === true || c.entretien === 'true'))
       statsGlobalHtml += '<div style="max-width:600px;margin:-4px auto 10px;background:white;border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px"><div style="font-size:12px;font-weight:600">🌿 Contrat d\'entretien</div>' + barreConso(data.h2, contratH) + '</div>';
     statsGlobalHtml += '<div class="stats-row">';
-    statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+data.interventions.length+'</div><div class="stat-lab">interv.</div></div>';
-    statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+fmtH(data.h2)+'</div><div class="stat-lab">heures à 2</div><div style="font-size:10px;color:var(--texte-s);margin-top:2px">'+fmtH(data.surPlace)+' sur place</div></div>';
-    statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+terminees+'</div><div class="stat-lab">terminées</div></div>';
+    // Carte : titre en gros en haut, puis la valeur, puis un détail
+    var carte = function(titre, val, sous) {
+      return '<div class="stat-card"><div class="stat-titre">' + titre + '</div><div class="stat-val">' + val + '</div>' + (sous ? '<div class="stat-sous">' + sous + '</div>' : '') + '</div>';
+    };
+    statsGlobalHtml += carte('Interventions', data.interventions.length, terminees + ' terminée' + (terminees > 1 ? 's' : ''));
+    statsGlobalHtml += carte('Heures à 2', fmtH(data.h2), fmtH(data.surPlace) + ' sur place');
     var ts = Object.entries(data.taches).sort(function(a,b){return b[1].h2 - a[1].h2;});
-    ts.forEach(function(e) { statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+fmtH(e[1].h2)+'</div><div style="font-size:11px; font-weight:600; color:var(--vert-m); margin-top:-2px; margin-bottom:2px;">'+e[1].count+' passage'+(e[1].count>1?'s':'')+'</div><div class="stat-lab">'+e[0]+'</div></div>'; });
+    ts.forEach(function(e) { statsGlobalHtml += carte(e[0], fmtH(e[1].h2), e[1].count + ' passage' + (e[1].count > 1 ? 's' : '')); });
     statsGlobalHtml += '</div>';
     if (data.estimes) statsGlobalHtml += '<div style="max-width:600px;margin:-8px auto 12px;font-size:11px;color:var(--brun)">⚠️ ' + data.estimes + ' créneau' + (data.estimes>1?'x':'') + ' sans équipe renseignée, compté' + (data.estimes>1?'s':'') + ' à 2 personnes.</div>';
   });
