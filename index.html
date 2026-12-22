@@ -247,6 +247,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .absence.abs-conges { border-left-color: #639922; }
 .absence.abs-maladie { border-left-color: #A32D2D; }
 .absence.abs-accident { border-left-color: #D85A30; }
+.absence.abs-ferie { border-left-color: #8E6BBF; }
 .m-creneau b { 
   display: block; 
   white-space: normal; 
@@ -1230,7 +1231,38 @@ function absencesDuJourAgenda(ds) {
   });
   return res;
 }
-function creneauxEtAbsences(ds) { return DB.interventions.concat(absencesDuJourAgenda(ds)); }
+// ══ JOURS FÉRIÉS (France) : calculés automatiquement, rien n'est enregistré ══
+var _feriesCache = {};
+function feriesAnnee(an) {
+  if (_feriesCache[an]) return _feriesCache[an];
+  // Date de Pâques (algorithme de Meeus)
+  var a = an % 19, b = Math.floor(an / 100), c = an % 100, d = Math.floor(b / 4), e = b % 4;
+  var f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  var mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1;
+  var paques = fmt(new Date(an, mois - 1, jour));
+  var liste = {};
+  liste[an + '-01-01'] = "Jour de l'an";
+  liste[addJours(paques, 1)] = 'Lundi de Pâques';
+  liste[an + '-05-01'] = 'Fête du travail';
+  liste[an + '-05-08'] = 'Victoire 1945';
+  liste[addJours(paques, 39)] = 'Ascension';
+  liste[addJours(paques, 50)] = 'Lundi de Pentecôte';
+  liste[an + '-07-14'] = 'Fête nationale';
+  liste[an + '-08-15'] = 'Assomption';
+  liste[an + '-11-01'] = 'Toussaint';
+  liste[an + '-11-11'] = 'Armistice 1918';
+  liste[an + '-12-25'] = 'Noël';
+  return (_feriesCache[an] = liste);
+}
+function nomFerie(ds) { return feriesAnnee(parseInt(ds.substring(0, 4), 10))[ds] || null; }
+function feriesDuJourAgenda(ds) {
+  var nom = nomFerie(ds), j = new Date(ds + 'T00:00:00').getDay();
+  if (!nom || j === 0 || j === 6) return [];
+  return [{ id: 'ferie:' + ds, absence: true, date: ds, heureDebut: ABS_DEBUT, heureFin: ABS_FIN,
+    nomLibre: '🎉 Férié', statut: 'absence abs-ferie', taches: [nom] }];
+}
+function creneauxEtAbsences(ds) { return DB.interventions.concat(feriesDuJourAgenda(ds), absencesDuJourAgenda(ds)); }
 function ouvrirAbsence(cle) {
   showPage('moi');
   var p = maFiche();
@@ -1241,6 +1273,7 @@ function ouvrirAbsence(cle) {
 
 function ouvrirCreneau(id) {
   if (String(id).indexOf('abs:') === 0) { ouvrirAbsence(String(id).slice(4)); return; }
+  if (String(id).indexOf('ferie:') === 0) { showToast('🎉 Jour férié : ' + nomFerie(String(id).slice(6))); return; }
   var iv=DB.interventions.find(function(x){return x.id===id;});
   if(!iv) return;
   creneauCourant=iv; tachesCreneau=(iv.taches||[]).slice();
@@ -2056,7 +2089,7 @@ function joursOuvres(debut, fin, annee) {
   var n = 0, ds = debut, f = fin || debut, garde = 0;
   while (ds <= f && garde++ < 1500) {
     var j = new Date(ds + 'T00:00:00').getDay();
-    if (j >= 1 && j <= 5 && (!annee || ds.substring(0, 4) === annee)) n++;
+    if (j >= 1 && j <= 5 && !nomFerie(ds) && (!annee || ds.substring(0, 4) === annee)) n++;
     ds = addJours(ds, 1);
   }
   return n;
@@ -2075,6 +2108,7 @@ function eqJourHtml(ds) {
   if (!equipe.length) return '';
   var j = new Date(ds + 'T00:00:00').getDay();
   if (j === 0 || j === 6) return '';
+  if (nomFerie(ds)) return '<div class="eq-jour" style="color:#8E6BBF">🎉 ' + nomFerie(ds) + '</div>';
   var presents = [], absents = [];
   equipe.forEach(function(p) {
     var a = absenceDuJour(p, ds);
