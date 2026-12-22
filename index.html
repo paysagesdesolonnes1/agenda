@@ -1468,7 +1468,7 @@ function afficherFiche(id, noHistory) {
     };
     statsGlobalHtml += carte('Interventions', data.interventions.length, terminees + ' terminée' + (terminees > 1 ? 's' : ''));
     statsGlobalHtml += carte('Heures à 2', fmtH(data.h2), fmtH(data.surPlace) + ' sur place');
-    var ts = Object.entries(data.taches).sort(function(a,b){return b[1].h2 - a[1].h2;});
+    var ts = Object.entries(data.taches).sort(function(a,b){return a[0].localeCompare(b[0], 'fr', { sensitivity: 'base' });}); // ordre alphabétique
     ts.forEach(function(e) { statsGlobalHtml += carte(e[0], fmtH(e[1].h2), e[1].count + ' passage' + (e[1].count > 1 ? 's' : '')); });
     statsGlobalHtml += '</div>';
     if (data.estimes) statsGlobalHtml += '<div style="max-width:600px;margin:-8px auto 12px;font-size:11px;color:var(--brun)">⚠️ ' + data.estimes + ' créneau' + (data.estimes>1?'x':'') + ' sans équipe renseignée, compté' + (data.estimes>1?'s':'') + ' à 2 personnes.</div>';
