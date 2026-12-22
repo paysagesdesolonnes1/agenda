@@ -565,6 +565,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
         Entretien à l'année
       </label>
     </div>
+    <div class="fg"><label>Heures prévues au contrat (à 2) par an</label><input type="number" id="clientHeuresContrat" min="0" step="0.5" inputmode="decimal" placeholder="Ex : 40"></div>
     <div class="modal-actions">
       <button class="btn" onclick="fermerModalClient()">Annuler</button>
       <button class="btn btn-rouge" id="btnSuppClient" style="display:none" onclick="supprimerClient()">Supprimer</button>
@@ -595,6 +596,10 @@ body.mode-employe .reserve-cogerant { display:none !important; }
         <a href="https://drive.google.com/drive/folders/0B60tL56FjxB1S3VtZ1NZb2h4X3M?resourcekey=0-xvXJd_ifyfu8BvvxvKgqeQ&usp=sharing" target="_blank" style="color:var(--vert); text-decoration:none; font-weight:700;">📂 Ouvrir mon Drive ↗</a>
       </label>
       <input type="url" id="devisLien" placeholder="Collez le lien ici...">
+    </div>
+    <div class="fr2">
+      <div class="fg"><label>Date du devis</label><input type="date" id="devisDate"></div>
+      <div class="fg"><label>Heures prévues (à 2)</label><input type="number" id="devisHeures" min="0" step="0.5" inputmode="decimal" placeholder="Ex : 24"></div>
     </div>
     <div class="fg">
       <label>Statut</label>
@@ -646,6 +651,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
       <option value="za">Trier : Z → A</option>
       <option value="recent">Trier : intervention la plus récente</option>
       <option value="ancien">Trier : intervention la plus ancienne</option>
+      <option value="conso">Trier : contrat le plus consommé</option>
     </select>
     <div id="contenuContrats" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;overflow-y:auto;flex:1;min-height:0;"></div>
   </div>
@@ -882,6 +888,28 @@ function getNumSemaine(d) {
 function hm(h) { if (!h) return ''; if (h.indexOf('T') >= 0) h = h.split('T')[1]; return h.substring(0, 5); }
 function plage(iv) { return hm(iv.heureDebut) + (iv.heureFin ? '–' + hm(iv.heureFin) : ''); }
 function escAttr(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;'); }
+// ══ HEURES À 2 : durée × nombre de personnes ÷ 2 (créneaux annulés exclus) ══
+function personnesCreneau(iv) {
+  var n = (iv.equipe || []).length || ((iv.nbOuvriers || 0) + (iv.nbApprentis || 0));
+  return n ? { n: n, estime: false } : { n: 2, estime: true }; // personne renseigné : compté à 2
+}
+function heuresA2(iv) {
+  if (iv.statut === 'annule') return 0;
+  return duree(iv.heureDebut, iv.heureFin) * personnesCreneau(iv).n / 2;
+}
+function fmtH(h) { return (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; }
+function heuresClientDepuis(clientId, debut, fin) {
+  return DB.interventions.filter(function(iv) { return iv.clientId === clientId && iv.date && iv.date >= debut && (!fin || iv.date <= fin); })
+    .reduce(function(s, iv) { return s + heuresA2(iv); }, 0);
+}
+function barreConso(fait, prevu) {
+  var pct = prevu > 0 ? fait / prevu * 100 : 0;
+  var coul = pct > 100 ? 'var(--rouge)' : pct >= 90 ? '#D85A30' : 'var(--vert-m)';
+  var reste = prevu - fait;
+  return '<div style="margin-top:6px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--texte-s)"><span><b style="color:' + coul + '">' + fmtH(fait) + ' à 2</b> sur ' + fmtH(prevu) + ' prévues · '
+    + (reste >= 0 ? 'reste ' + fmtH(reste) : '<b style="color:var(--rouge)">dépassement de ' + fmtH(-reste) + '</b>') + '</span><span style="font-weight:700;color:' + coul + '">' + Math.round(pct) + ' %</span></div>'
+    + '<div style="height:7px;background:var(--gris-c);border-radius:4px;overflow:hidden;margin-top:3px"><div style="width:' + Math.min(100, pct) + '%;height:100%;background:' + coul + '"></div></div></div>';
+}
 function genId() { return Date.now().toString(36)+Math.random().toString(36).substr(2,5); }
 var JOURS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 var MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
@@ -1379,9 +1407,9 @@ function afficherClients() {
     html+='<div class="alpha-section"><div class="alpha-lettre">'+l+'</div><div class="clients-list">';
     groupes[l].forEach(function(c){
       var ivs=DB.interventions.filter(function(iv){return iv.clientId===c.id;});
-      var h=ivs.reduce(function(s,iv){return s+duree(iv.heureDebut,iv.heureFin);},0);
+      var h=ivs.reduce(function(s,iv){return s+heuresA2(iv);},0);
       var init=((c.prenom?c.prenom[0]:'')+(c.nom?c.nom[0]:'')).toUpperCase();
-      html+='<div class="client-card" onclick="afficherFiche(\''+c.id+'\')"><div class="initiales">'+init+'</div><div class="client-info"><div class="client-nom">'+c.nom+(c.prenom?' '+c.prenom:'')+'</div><div class="client-meta">'+(c.adresse||c.adresse||'')+'</div></div><div class="client-stats"><div class="cs"><div class="cs-val">'+ivs.length+'</div><div class="cs-lab">interv.</div></div><div class="cs"><div class="cs-val">'+h.toFixed(1)+'h</div><div class="cs-lab">heures</div></div></div></div>';
+      html+='<div class="client-card" onclick="afficherFiche(\''+c.id+'\')"><div class="initiales">'+init+'</div><div class="client-info"><div class="client-nom">'+c.nom+(c.prenom?' '+c.prenom:'')+'</div><div class="client-meta">'+(c.adresse||c.adresse||'')+'</div></div><div class="client-stats"><div class="cs"><div class="cs-val">'+ivs.length+'</div><div class="cs-lab">interv.</div></div><div class="cs"><div class="cs-val">'+h.toFixed(1)+'h</div><div class="cs-lab">h à 2</div></div></div></div>';
     });
     html+='</div></div>';
   });
@@ -1407,34 +1435,38 @@ function afficherFiche(id, noHistory) {
   var ivs = DB.interventions.filter(function(iv){ return iv.clientId === c.id && iv.date; }).sort(function(a,b){ return b.date.localeCompare(a.date); });
   var anneesMap = {};
   ivs.forEach(function(iv) {
+    if (iv.statut === 'annule') return;
     var annee = (iv.date || "Sans date").substring(0, 4);
-    if (!anneesMap[annee]) anneesMap[annee] = { interventions: [], totalH: 0, hh: 0, taches: {} };
-    var dur = duree(iv.heureDebut, iv.heureFin);
-    anneesMap[annee].interventions.push(iv);
-    anneesMap[annee].totalH += dur;
-    var pers = (iv.nbOuvriers || 0) + (iv.nbApprentis || 0);
-    if (pers > 0) anneesMap[annee].hh += dur * pers;
+    if (!anneesMap[annee]) anneesMap[annee] = { interventions: [], surPlace: 0, h2: 0, estimes: 0, taches: {} };
+    var h2 = heuresA2(iv), m = anneesMap[annee];
+    m.interventions.push(iv);
+    m.surPlace += duree(iv.heureDebut, iv.heureFin);
+    m.h2 += h2;
+    if (personnesCreneau(iv).estime) m.estimes++;
     (iv.taches || []).forEach(function(t) {
-      if (!anneesMap[annee].taches[t]) anneesMap[annee].taches[t] = { count: 0, h: 0 };
-      anneesMap[annee].taches[t].count++; anneesMap[annee].taches[t].h += dur;
+      if (!m.taches[t]) m.taches[t] = { count: 0, h2: 0 };
+      m.taches[t].count++; m.taches[t].h2 += h2;
     });
   });
   var anneesTriees = Object.keys(anneesMap).sort(function(a, b) { return b - a; });
   var n = c.nom || ""; var p = c.prenom || "";
   var init = ((n[0] || '') + (p[0] || '')).toUpperCase();
+  var contratH = parseFloat(c.heures_contrat) || 0;
   var statsGlobalHtml = '';
   anneesTriees.forEach(function(annee) {
     var data = anneesMap[annee];
     var terminees = data.interventions.filter(function(iv){return iv.statut==='termine';}).length;
     statsGlobalHtml += '<div class="titre-fiche">Bilan Année ' + annee + '</div>';
+    if (contratH && (c.entretien === true || c.entretien === 'true'))
+      statsGlobalHtml += '<div style="max-width:600px;margin:-4px auto 10px;background:white;border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px"><div style="font-size:12px;font-weight:600">🌿 Contrat d\'entretien</div>' + barreConso(data.h2, contratH) + '</div>';
     statsGlobalHtml += '<div class="stats-row">';
     statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+data.interventions.length+'</div><div class="stat-lab">interv.</div></div>';
-    statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+data.totalH.toFixed(1)+'h</div><div class="stat-lab">total heures</div></div>';
-    if (data.hh > 0) statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+data.hh.toFixed(1)+'h</div><div class="stat-lab">heures-homme</div></div>';
+    statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+fmtH(data.h2)+'</div><div class="stat-lab">heures à 2</div><div style="font-size:10px;color:var(--texte-s);margin-top:2px">'+fmtH(data.surPlace)+' sur place</div></div>';
     statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+terminees+'</div><div class="stat-lab">terminées</div></div>';
-    var ts = Object.entries(data.taches).sort(function(a,b){return b[1].count - a[1].count;});
-    ts.forEach(function(e) { statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+e[1].count+'</div><div style="font-size:11px; font-weight:600; color:var(--vert-m); margin-top:-4px; margin-bottom:2px;">('+e[1].h.toFixed(1)+'h)</div><div class="stat-lab">'+e[0]+'</div></div>'; });
+    var ts = Object.entries(data.taches).sort(function(a,b){return b[1].h2 - a[1].h2;});
+    ts.forEach(function(e) { statsGlobalHtml += '<div class="stat-card"><div class="stat-val">'+fmtH(e[1].h2)+'</div><div style="font-size:11px; font-weight:600; color:var(--vert-m); margin-top:-2px; margin-bottom:2px;">'+e[1].count+' passage'+(e[1].count>1?'s':'')+'</div><div class="stat-lab">'+e[0]+'</div></div>'; });
     statsGlobalHtml += '</div>';
+    if (data.estimes) statsGlobalHtml += '<div style="max-width:600px;margin:-8px auto 12px;font-size:11px;color:var(--brun)">⚠️ ' + data.estimes + ' créneau' + (data.estimes>1?'x':'') + ' sans équipe renseignée, compté' + (data.estimes>1?'s':'') + ' à 2 personnes.</div>';
   });
   var devisHtml = '<div class="titre-fiche" style="display:flex; align-items:center; gap:12px;"><span>Devis, factures & Documents</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalDevis()">+ Ajouter</button></div>';
   if (c.devis && c.devis.length > 0) {
@@ -1446,7 +1478,7 @@ function afficherFiche(id, noHistory) {
       else if (d.statut === 'realise') { bc = 't'; bl = 'Réalisé'; bdColor = '#2E5A88'; }
       var lienBtn = d.lien ? '<a href="'+d.lien+'" target="_blank" onclick="event.stopPropagation();" style="display:inline-block; margin-top:6px; font-size:12px; color:var(--vert); font-weight:600; text-decoration:none;">📄 Ouvrir dans le Drive ↗</a>' : '';
       var typeEtNom = (d.type ? d.type + ' : ' : '') + (d.nom || 'Sans nom');
-      devisHtml += '<div class="iv-item" style="border-left: 4px solid '+bdColor+';" onclick="ouvrirModalDevis('+idx+')"><div style="flex:1"><div style="font-weight:600; font-size:14px; display:flex; align-items:center; gap:8px;">'+typeEtNom+'<span class="badge '+bc+'">'+bl+'</span></div>'+lienBtn+'</div></div>';
+      devisHtml += '<div class="iv-item" style="border-left: 4px solid '+bdColor+';" onclick="ouvrirModalDevis('+idx+')"><div style="flex:1"><div style="font-weight:600; font-size:14px; display:flex; align-items:center; gap:8px;">'+typeEtNom+'<span class="badge '+bc+'">'+bl+'</span></div>'+consoDevis(c, d)+lienBtn+'</div></div>';
     });
   } else { devisHtml += '<div style="color:#5F5E5A; font-style:italic; font-size:13px; max-width:600px; margin:0 auto 20px auto; padding:0 10px;">Aucun document enregistré.</div>'; }
   var ivHtml = '<div class="titre-fiche">Historique des interventions</div>';
@@ -1481,6 +1513,7 @@ function ouvrirModalClient(id){
   document.getElementById('clientAdresse').value=clientCourant?clientCourant.adresse||'':'';
   document.getElementById('clientNotes').value=clientCourant?clientCourant.notes||'':'';
   document.getElementById('clientEntretien').checked = clientCourant ? (clientCourant.entretien === true || clientCourant.entretien === 'true') : false;
+  document.getElementById('clientHeuresContrat').value = clientCourant && clientCourant.heures_contrat ? clientCourant.heures_contrat : '';
   document.getElementById('btnSuppClient').style.display=clientCourant?'inline-block':'none';
   document.getElementById('overlayClient').classList.add('open');
 }
@@ -1498,6 +1531,7 @@ function sauvegarderClient(){
   c.adresse=document.getElementById('clientAdresse').value.trim();
   c.notes=document.getElementById('clientNotes').value.trim();
   c.entretien = document.getElementById('clientEntretien').checked;
+  c.heures_contrat = parseFloat(String(document.getElementById('clientHeuresContrat').value).replace(',', '.')) || null;
   if(clientCourant){var idx=DB.clients.findIndex(function(x){return x.id===c.id;});DB.clients[idx]=c;}
   else DB.clients.push(c);
   saveLocal(); fermerModalClient(); afficherClients();
@@ -1533,12 +1567,16 @@ function ouvrirModalDevis(idx) {
     document.getElementById('devisNom').value = d.nom || '';
     document.getElementById('devisLien').value = d.lien || '';
     document.getElementById('devisStatut').value = d.statut || 'important';
+    document.getElementById('devisDate').value = d.date || '';
+    document.getElementById('devisHeures').value = d.heures || '';
     document.getElementById('btnSuppDevis').style.display = 'inline-block';
   } else {
     document.getElementById('devisType').value = 'Devis';
     document.getElementById('devisNom').value = '';
     document.getElementById('devisLien').value = '';
     document.getElementById('devisStatut').value = 'important';
+    document.getElementById('devisDate').value = fmt(new Date());
+    document.getElementById('devisHeures').value = '';
     document.getElementById('btnSuppDevis').style.display = 'none';
   }
   document.getElementById('overlayDevis').classList.add('open');
@@ -1550,7 +1588,7 @@ function sauvegarderDevis() {
   var nom = document.getElementById('devisNom').value.trim();
   if (!nom) { showToast('Le nom du document est obligatoire.'); return; }
   if (!clientCourant.devis) clientCourant.devis = [];
-  var d = { type: document.getElementById('devisType').value, nom: nom, lien: document.getElementById('devisLien').value.trim(), statut: document.getElementById('devisStatut').value };
+  var d = { type: document.getElementById('devisType').value, nom: nom, lien: document.getElementById('devisLien').value.trim(), statut: document.getElementById('devisStatut').value, date: document.getElementById('devisDate').value || '', heures: parseFloat(String(document.getElementById('devisHeures').value).replace(',', '.')) || null };
   if (devisCourantIndex >= 0) clientCourant.devis[devisCourantIndex] = d;
   else clientCourant.devis.push(d);
   var idx = DB.clients.findIndex(function(x) { return x.id === clientCourant.id; });
@@ -2529,18 +2567,22 @@ function ouvrirContrats() {
 
   // On prépare une liste {client, derniere} sans modifier les objets clients
   // (sinon les champs temporaires partiraient dans Supabase)
+  var anneeEnCours = String(new Date().getFullYear());
   var liste = DB.clients
     .filter(function(c) { return c.entretien === true || c.entretien === 'true'; })
     .map(function(c) {
       var ivs = DB.interventions
         .filter(function(iv) { return iv.clientId === c.id && iv.date; })
         .sort(function(a, b) { return b.date.localeCompare(a.date); });
-      return { c: c, derniere: ivs[0] || null };
+      var prevu = parseFloat(c.heures_contrat) || 0;
+      var fait = heuresClientDepuis(c.id, anneeEnCours + '-01-01', anneeEnCours + '-12-31');
+      return { c: c, derniere: ivs[0] || null, prevu: prevu, fait: fait, pct: prevu ? fait / prevu : -1 };
     });
 
   liste.sort(function(a, b) {
     if (tri === 'az') return purger(a.c.nom).localeCompare(purger(b.c.nom), 'fr');
     if (tri === 'za') return purger(b.c.nom).localeCompare(purger(a.c.nom), 'fr');
+    if (tri === 'conso') return b.pct - a.pct;
     // Tri par date : les clients sans intervention vont toujours à la fin
     if (!a.derniere && !b.derniere) return 0;
     if (!a.derniere) return 1;
@@ -2558,10 +2600,16 @@ function ouvrirContrats() {
       var infoDerniere = derniere
         ? '📅 ' + fmtFr(derniere.date) + ' — ' + (derniere.taches && derniere.taches.length ? derniere.taches.join(', ') : '—')
         : 'Aucune intervention';
-      return '<div class="iv-item" style="max-width:100%;margin:0" onclick="fermerContrats();afficherFiche(\'' + c.id + '\')"><div style="flex:1"><div style="font-weight:600">' + c.nom + (c.prenom ? ' ' + c.prenom : '') + '</div><div style="font-size:12px;color:var(--texte-s);margin-top:3px">' + infoDerniere + '</div></div></div>';
+      return '<div class="iv-item" style="max-width:100%;margin:0" onclick="fermerContrats();afficherFiche(\'' + c.id + '\')"><div style="flex:1"><div style="font-weight:600">' + c.nom + (c.prenom ? ' ' + c.prenom : '') + '</div><div style="font-size:12px;color:var(--texte-s);margin-top:3px">' + infoDerniere + '</div>'
+        + (e.prevu ? barreConso(e.fait, e.prevu) : '<div style="font-size:11px;color:var(--texte-s);margin-top:4px">' + fmtH(e.fait) + ' à 2 en ' + anneeEnCours + ' · heures du contrat non renseignées</div>') + '</div></div>';
     }).join('');
   }
   document.getElementById('overlayContrats').classList.add('open');
+}
+// Heures passées chez le client depuis la date du devis, comparées aux heures prévues
+function consoDevis(c, d) {
+  if (!d || !d.heures || !d.date) return '';
+  return '<div style="font-size:11px;color:var(--texte-s);margin-top:4px">Depuis le ' + fmtFr(d.date) + '</div>' + barreConso(heuresClientDepuis(c.id, d.date), parseFloat(d.heures));
 }
 function ouvrirListeDevisAcceptes() {
   var container = document.getElementById('contenuListeDevis');
@@ -2571,7 +2619,7 @@ function ouvrirListeDevisAcceptes() {
       c.devis.forEach(function(d) {
         if (d.statut === 'accepte') {
           totalTrouve++;
-          html += '<div class="iv-item" style="border-left: 4px solid var(--vert-m); margin:0;" onclick="fermerListeDevis(); afficherFiche(\''+c.id+'\')"><div style="flex:1"><div style="font-size:12px; color:var(--vert); font-weight:700; margin-bottom:2px;">'+c.nom+' '+(c.prenom||'')+'</div><div style="font-weight:600;">'+(d.type || 'Devis')+' : '+(d.nom || 'Sans nom')+'</div>'+(d.lien ? '<div style="font-size:11px; color:var(--texte-s);">📄 Lien Drive disponible</div>' : '')+'</div></div>';
+          html += '<div class="iv-item" style="border-left: 4px solid var(--vert-m); margin:0;" onclick="fermerListeDevis(); afficherFiche(\''+c.id+'\')"><div style="flex:1"><div style="font-size:12px; color:var(--vert); font-weight:700; margin-bottom:2px;">'+c.nom+' '+(c.prenom||'')+'</div><div style="font-weight:600;">'+(d.type || 'Devis')+' : '+(d.nom || 'Sans nom')+'</div>'+consoDevis(c, d)+(d.lien ? '<div style="font-size:11px; color:var(--texte-s);">📄 Lien Drive disponible</div>' : '')+'</div></div>';
         }
       });
     }
