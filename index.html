@@ -188,6 +188,9 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .stat-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; text-align: center; }
 .stat-val { font-size: 22px; font-weight: 300; color: var(--vert); }
 .stat-lab { font-size: 11px; color: var(--texte-s); margin-top: 1px; }
+.bilan-row { display: flex; flex-wrap: wrap; }
+.bilan-row .stat-card { flex: 1 1 110px; }
+.stat-sep { flex: 0 0 3px; align-self: stretch; background: var(--vert-m); border-radius: 2px; margin: 6px 6px; }
 .stat-titre { font-size: 14px; font-weight: 700; color: var(--texte); line-height: 1.2; min-height: 34px; display: flex; align-items: center; justify-content: center; }
 .stat-sous { font-size: 11px; font-weight: 600; color: var(--vert-m); margin-top: 2px; }
 .iv-item { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 13px; display: flex; gap: 10px; cursor: pointer; margin: 0 auto 8px auto; max-width: 600px; }
@@ -1461,13 +1464,14 @@ function afficherFiche(id, noHistory) {
     statsGlobalHtml += '<div class="titre-fiche">Bilan Année ' + annee + '</div>';
     if (contratH && (c.entretien === true || c.entretien === 'true'))
       statsGlobalHtml += '<div style="max-width:600px;margin:-4px auto 10px;background:white;border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px"><div style="font-size:12px;font-weight:600">🌿 Contrat d\'entretien</div>' + barreConso(data.h2, contratH) + '</div>';
-    statsGlobalHtml += '<div class="stats-row">';
+    statsGlobalHtml += '<div class="stats-row bilan-row">';
     // Carte : titre en gros en haut, puis la valeur, puis un détail
     var carte = function(titre, val, sous) {
       return '<div class="stat-card"><div class="stat-titre">' + titre + '</div><div class="stat-val">' + val + '</div>' + (sous ? '<div class="stat-sous">' + sous + '</div>' : '') + '</div>';
     };
     statsGlobalHtml += carte('Interventions', data.interventions.length, terminees + ' terminée' + (terminees > 1 ? 's' : ''));
     statsGlobalHtml += carte('Heures à 2', fmtH(data.h2), fmtH(data.surPlace) + ' sur place');
+    if (Object.keys(data.taches).length) statsGlobalHtml += '<div class="stat-sep" title="Détail par tâche"></div>'; // séparation totaux / tâches
     var ts = Object.entries(data.taches).sort(function(a,b){return a[0].localeCompare(b[0], 'fr', { sensitivity: 'base' });}); // ordre alphabétique
     ts.forEach(function(e) { statsGlobalHtml += carte(e[0], fmtH(e[1].h2), e[1].count + ' passage' + (e[1].count > 1 ? 's' : '')); });
     statsGlobalHtml += '</div>';
