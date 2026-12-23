@@ -423,6 +423,12 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .cam-bas { display:flex; justify-content:space-between; align-items:center; padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px)); background:#000; }
 .cam-bas .btn { min-width:96px; } .cam-bas .btn:disabled { opacity:.5; }
 .cam-declencheur { width:74px; height:74px; border-radius:50%; border:5px solid #fff; background:#fff; box-shadow:inset 0 0 0 3px #000; cursor:pointer; } .cam-declencheur:active { transform:scale(.9); }
+.art-ligne { display:flex; gap:10px; align-items:center; justify-content:space-between; background:white; border:1px solid var(--border); border-radius:8px; padding:9px 11px; margin-bottom:6px; cursor:pointer; width:100%; }
+.art-ligne:active { background:var(--vert-c); }
+.art-nom { min-width:0; flex:1; } .art-nom b { display:block; font-size:13.5px; font-weight:600; overflow-wrap:anywhere; } .art-nom span { font-size:11.5px; color:var(--texte-s); }
+.art-prix { text-align:right; flex-shrink:0; } .art-prix span { display:block; font-size:11.5px; color:var(--texte-s); } .art-prix i { font-style:normal; color:var(--brun); }
+.art-prix b { color:var(--vert); font-size:14px; }
+.art-apercu { background:var(--vert-c); border-radius:8px; padding:8px 10px; margin:-2px 0 12px; font-size:13px; } .art-apercu b { color:var(--vert); font-size:15px; } .art-apercu span { color:var(--texte-s); font-size:12px; }
 #loginScreen .err { color: #A32D2D; font-size: 13px; display: none; }
   
 </style>
@@ -579,6 +585,15 @@ body.mode-employe .reserve-cogerant { display:none !important; }
       <input type="text" id="nouveauCollab" placeholder="Prénom Nom" style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:7px;font-size:14px">
       <button class="btn btn-vert btn-sm" onclick="ajouterCollab()">Ajouter</button>
     </div>
+  </div>
+  <div class="param-s">
+    <h3>Articles des devis</h3>
+    <div class="fr2">
+      <div class="fg"><label>Majoration par défaut (%)</label><input type="text" inputmode="decimal" id="majGlobale" placeholder="Ex : 30" onchange="sauverMajoration(this.value)"></div>
+      <div class="fg"><label>Chercher</label><input type="text" id="rechArticle" placeholder="Désignation, référence…" oninput="dessinerArticles()"></div>
+    </div>
+    <div id="listeArticles"></div>
+    <button class="btn btn-vert" onclick="editerArticle()">+ Article</button>
   </div>
   <div class="param-s">
     <h3>Entreprise (en-tête des devis)</h3>
@@ -986,6 +1001,8 @@ var DB = {
   notes_perso: '',
   devis: [],
   chantiers: [],
+  articles: [],
+  majoration: '',
   entreprise: null,
   acces: [],
   uid: null,
@@ -1083,7 +1100,7 @@ function showPage(id, noHistory) {
   if (id === 'moi') { afficherMonCalendrier(); return; }
   if(id==='clients'){ document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
   if(id==='agenda'){renderAgenda();}
-  if(id==='params'){renderParams(); renderParamsEntreprise(); document.getElementById('paramNomFil').value = localStorage.getItem('pdo_nom_fil') || '';}
+  if(id==='params'){renderParams(); renderParamsEntreprise(); renderArticles(); document.getElementById('paramNomFil').value = localStorage.getItem('pdo_nom_fil') || '';}
   if(id==='fil'){ afficherListeFils(); }
   if(id==='devis'){ afficherListeDevis(); }
   if(id==='equipe'){ document.getElementById('vueFichePersonne').style.display='none'; document.getElementById('vueEquipe').style.display='block'; afficherEquipe(); }
@@ -2023,6 +2040,7 @@ function chargerDepuisSupabase(avecConfig) {
   reqs.push(emp ? lireOpt('equipe_annuaire') : Promise.resolve(null));
   reqs.push(emp ? Promise.resolve(null) : lireOpt('devis'));
   reqs.push(lireOpt('chantiers'));
+  reqs.push(emp ? Promise.resolve(null) : lireOpt('articles'));
   return Promise.all(reqs).then(function(results) {
     if (version !== modifsLocales || FILE_ATTENTE.length || envoisEnCours > 0) return false;
     DB.clients = results[0].map(function(c) {
@@ -2038,6 +2056,7 @@ function chargerDepuisSupabase(avecConfig) {
     }
     if (Array.isArray(results[6])) DB.devis = results[6];
     if (Array.isArray(results[7])) DB.chantiers = results[7];
+    if (Array.isArray(results[8])) DB.articles = results[8];
     if (emp && Array.isArray(results[5])) {
       // sa propre fiche complète + les collègues (dates et motif des absences)
       var moi = DB.personnel.filter(function(pe) { return pe.id === DB.personneId; });
@@ -2056,6 +2075,7 @@ function chargerDepuisSupabase(avecConfig) {
         if (row.cle === 'tachesPredef' && row.valeur) DB.tachesPredef = row.valeur.split('|').map(function(t){ return t.trim(); });
         if (row.cle === 'collaborateurs' && row.valeur) DB.collaborateurs = row.valeur.split('|').map(function(t){ return t.trim(); });
         if (row.cle === 'notes_globales') DB.notes_globales = row.valeur || '';
+        if (row.cle === 'majoration') DB.majoration = row.valeur || '';
         if (row.cle === 'entreprise' && row.valeur) { try { DB.entreprise = JSON.parse(row.valeur); } catch(e) {} }
       });
     }
@@ -2129,6 +2149,8 @@ function loadLocal(){
     if(d.personnel) DB.personnel=d.personnel;
     if(d.devis) DB.devis=d.devis;
     if(d.chantiers) DB.chantiers=d.chantiers;
+    if(d.articles) DB.articles=d.articles;
+    if(d.majoration !== undefined) DB.majoration=d.majoration;
     if(d.entreprise) DB.entreprise=d.entreprise;
     if(d.acces) DB.acces=d.acces;
     if(d.notes_perso !== undefined) DB.notes_perso=d.notes_perso;
@@ -3385,8 +3407,8 @@ function dessinerEditeurDevis() {
     + '<div class="fr2"><div class="fg"><label>Date</label><input type="date" value="' + escAttr(d.date_devis) + '" onchange="devisCourant.date_devis=this.value"></div>'
     + '<div class="fg"><label>Validité (jours)</label><input type="number" min="1" value="' + escAttr(d.validite_jours) + '" onchange="devisCourant.validite_jours=parseInt(this.value,10)||30"></div></div>'
     + '<div class="titre-fiche" style="margin:14px 0 8px">Lignes</div><div id="dvLignes">' + lignes + '</div>'
-    + '<button class="btn btn-sm" onclick="ajouterLigne()">+ Ajouter une ligne</button>'
-    + '<datalist id="dlDesignations">' + Object.keys(connues).concat(DB.tachesPredef).filter(function(x, i, a) { return a.indexOf(x) === i; }).map(function(x) { return '<option value="' + escAttr(x) + '">'; }).join('') + '</datalist>'
+    + '<div class="ch-boutons"><button class="btn btn-sm btn-vert" onclick="choisirArticles()">📋 Ajouter des articles</button><button class="btn btn-sm" onclick="ajouterLigne()">+ Ligne libre</button></div>'
+    + '<datalist id="dlDesignations">' + articlesTries().map(function(a) { return a.designation; }).concat(Object.keys(connues), DB.tachesPredef).filter(function(x, i, a) { return a.indexOf(x) === i; }).map(function(x) { return '<option value="' + escAttr(x) + '">'; }).join('') + '</datalist>'
     + '<div class="totaux-devis" id="dvTotaux"></div>'
     + '<div class="fg"><label>Heures prévues (à 2) — pour le suivi, non imprimé</label><input type="number" min="0" step="0.5" inputmode="decimal" value="' + escAttr(d.heures_prevues || '') + '" oninput="devisCourant.heures_prevues=nombre(this.value)||null"></div>' + conso
     + '<div class="fg" style="margin-top:10px"><label>Conditions (imprimées)</label><textarea rows="2" oninput="devisCourant.conditions=this.value">' + escHtml(d.conditions || '') + '</textarea></div>'
@@ -3420,8 +3442,12 @@ function majLigne(i, champ, val, redessiner) {
   l[champ] = val;
   if (champ === 'designation') {
     // une désignation déjà utilisée reprend son unité, son prix et sa TVA
-    var connue = designationsConnues()[val];
-    if (connue && !nombre(l.prix_ht)) { l.unite = connue.unite; l.prix_ht = connue.prix_ht; l.tva = connue.tva; l.sap = !!connue.sap; }
+    var art = articleParDesignation(val);
+    if (art) { l.unite = art.unite; l.prix_ht = prixMajore(art); l.tva = art.tva; l.sap = !!art.sap; l.ref = art.ref || undefined; }
+    else {
+      var connue = designationsConnues()[val];
+      if (connue && !nombre(l.prix_ht)) { l.unite = connue.unite; l.prix_ht = connue.prix_ht; l.tva = connue.tva; l.sap = !!connue.sap; }
+    }
     if (redessiner) { dessinerEditeurDevis(); return; }
   }
   var tot = document.getElementById('ldTotal' + i);
@@ -3540,37 +3566,40 @@ function imprimerDevis() {
       + '<td class="n">' + nb3(l.quantite) + '</td><td class="n">' + (titre ? '' : nb2(l.prix_ht)) + '</td><td></td><td></td>'
       + '<td class="n">' + (titre ? '' : nb2(l.quantite * l.prix_ht)) + '</td><td class="c">' + (titre ? '' : l.tva) + '</td></tr>';
   }).join('');
-  var vide = Math.max(8, 120 - row.lignes.length * 9);
+  var vide = Math.max(8, 95 - row.lignes.length * 10);
   var taux = Object.keys(t.tva).sort().reverse();
   var baseTaux = function(k) { return row.lignes.filter(function(l) { return String(l.tva) === k; }).reduce(function(s, l) { return s + l.quantite * l.prix_ht; }, 0); };
   var page = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Devis ' + x(d.numero) + ' - ' + x(nomClient(c)) + '</title><style>'
-    + '@page{size:A4;margin:10mm 10mm 12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-    + 'body{margin:0;padding-bottom:34mm;font-family:Georgia,"Times New Roman",serif;color:#111;font-size:9pt;background:linear-gradient(#cfffcf 0,#ecffec 230px,#fff 520px) no-repeat}'
-    + '.haut{display:flex;justify-content:space-between;gap:12px;padding:6px 4px 0}.logo{width:72mm;display:block}'
-    + '.cases{display:flex;gap:8px;align-items:flex-start}.case{border:1px solid #111;border-radius:6px;width:36mm;text-align:center;background:#fff}'
-    + '.case b{display:block;border-bottom:1px solid #111;padding:3px;font-size:8.5pt}.case span{display:block;padding:4px;font-weight:700;font-size:9pt}'
-    + '.blocs{display:flex;justify-content:space-between;margin:6px 0 14px}.ent{padding-left:12mm;font-size:8.5pt;line-height:1.35}'
-    + '.ent table{border-collapse:collapse;margin-top:6px}.ent td{padding:0 6px 0 0;vertical-align:top}.ent td.v{font-weight:400}.ent .mail{font-weight:700}'
-    + '.cli{position:relative;width:78mm;margin-top:6mm;padding:7mm 4mm 7mm 9mm;font-weight:700;font-size:9.5pt;line-height:1.55}'
-    + '.cli:before,.cli:after{content:"";position:absolute;left:0;width:5mm;height:5mm;border-left:1.3px solid #111}.cli:before{top:0;border-top:1.3px solid #111}.cli:after{bottom:0;border-bottom:1.3px solid #111}'
-    + '.objet{font-family:Arial,sans-serif;font-weight:700;font-size:9.5pt;margin:0 0 5px 2px}'
+    + '@page{size:A4;margin:9mm 10mm 10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    + '@media screen{html{background:#e9e9e9}}body{margin:0;font-family:Georgia,"Times New Roman",serif;color:#111;font-size:10.5pt}'
+    + '.feuille{width:190mm;margin:0 auto;padding:4mm 0 0;background:linear-gradient(#cfffcf 0,#ecffec 70mm,#fff 140mm) no-repeat,#fff}'
+    + '@media screen{.feuille{margin:10px auto;box-shadow:0 2px 12px rgba(0,0,0,.2);padding:6mm}}'
+    + '.haut{display:flex;justify-content:space-between;gap:10px}.logo{width:76mm;display:block}'
+    + '.cases{display:flex;gap:6px;align-items:flex-start}.case{border:1px solid #111;border-radius:6px;width:33mm;text-align:center;background:#fff}'
+    + '.case b{display:block;border-bottom:1px solid #111;padding:4px;font-size:9.5pt}.case span{display:block;padding:5px 2px;font-weight:700;font-size:10.5pt}'
+    + '.blocs{display:flex;justify-content:space-between;margin:6px 0 14px}.ent{padding-left:8mm;font-size:10pt;line-height:1.4}'
+    + '.ent table{border-collapse:collapse;margin-top:6px}.ent td{padding:0 6px 0 0;vertical-align:top}.ent .mail{font-weight:700}'
+    + '.cli{position:relative;width:80mm;margin-top:5mm;padding:7mm 4mm 7mm 9mm;font-weight:700;font-size:11.5pt;line-height:1.55}'
+    + '.cli:before,.cli:after{content:"";position:absolute;left:0;width:5mm;height:5mm;border-left:1.4px solid #111}.cli:before{top:0;border-top:1.4px solid #111}.cli:after{bottom:0;border-bottom:1.4px solid #111}'
+    + '.objet{font-family:Arial,sans-serif;font-weight:700;font-size:11pt;margin:0 0 6px 2px}'
     + '.tab{border:1px solid #111;border-radius:7px;overflow:hidden;background:#fff}'
-    + 'table.l{width:100%;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:8.6pt}'
-    + 'table.l th{font-weight:700;font-size:8pt;padding:4px 3px;border-bottom:1px solid #111;border-right:1px solid #111;background:#fff}'
-    + 'table.l td{padding:2px 4px;vertical-align:top;border-right:1px solid #111}table.l th:last-child,table.l td:last-child{border-right:0}'
+    + 'table.l{width:100%;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:10pt}'
+    + 'table.l th{font-weight:700;font-size:9pt;padding:5px 3px;border-bottom:1px solid #111;border-right:1px solid #111;background:#fff}'
+    + 'table.l td{padding:3px 5px;vertical-align:top;border-right:1px solid #111;line-height:1.3}table.l th:last-child,table.l td:last-child{border-right:0}'
     + 'table.l td.n{text-align:right;white-space:nowrap}table.l td.c{text-align:center}table.l tr.titre td.des{font-weight:700}'
-    + 'table.l thead{display:table-header-group}table.l tr{page-break-inside:avoid}.u{color:#555;font-size:8pt}'
+    + 'table.l thead{display:table-header-group}table.l tr{page-break-inside:avoid}.u{color:#555;font-size:9pt}'
     + '.bas{display:flex;justify-content:space-between;align-items:flex-start;margin-top:10px;page-break-inside:avoid}'
-    + '.debits{font-family:Arial,sans-serif;font-size:6.8pt;margin:2px 0 10px}'
-    + '.rt{border:1px solid #111;border-radius:7px;overflow:hidden;font-size:8.5pt}.rt table{border-collapse:collapse}.rt th{padding:4px 8px;border-bottom:1px solid #111;border-right:1px solid #111;background:#e6f8dd}'
-    + '.rt td{padding:3px 8px;border-right:1px solid #111;text-align:right}.rt th:last-child,.rt td:last-child{border-right:0}.rt td:first-child{text-align:center}'
-    + '.tot{width:68mm;border:1px solid #111;font-size:8.6pt;border-collapse:collapse}.tot td{padding:2px 6px}.tot td:first-child{background:#e6f8dd;width:55%}.tot td:last-child{text-align:right;background:#fff}'
-    + '.tot tr.g td{font-weight:700}.tot tr.sep td{border-top:1px solid #111}.tot tr.net td{border-top:1.5px solid #111;font-weight:700;background:#fff;font-size:9pt}'
-    + '.fin{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;margin-top:12px;page-break-inside:avoid}.mentions{flex:1;font-family:Arial,sans-serif;font-size:7.6pt;line-height:1.45}'
-    + '.sign div{width:78mm;height:24mm;border:1px solid #111;border-radius:7px;padding:5px 8px;font-family:Arial,sans-serif;font-size:8pt;background:#fff}'
-    + '.pied{position:fixed;left:0;right:0;bottom:0;background:#fff;padding-top:3px}.iban{font-size:10pt;font-weight:700}.iban span{font-weight:400}'
-    + '.legal{font-family:Arial,sans-serif;font-size:6.6pt;line-height:1.35;margin-top:5px}.droite{text-align:right;font-family:Arial,sans-serif;font-size:6.6pt;margin-top:6px;line-height:1.6}'
-    + '</style></head><body>'
+    + '.debits{font-family:Arial,sans-serif;font-size:8pt;margin:2px 0 10px}'
+    + '.rt{border:1px solid #111;border-radius:7px;overflow:hidden;font-size:10pt}.rt table{border-collapse:collapse}.rt th{padding:4px 9px;border-bottom:1px solid #111;border-right:1px solid #111;background:#e6f8dd}'
+    + '.rt td{padding:4px 9px;border-right:1px solid #111;text-align:right}.rt th:last-child,.rt td:last-child{border-right:0}.rt td:first-child{text-align:center}'
+    + '.tot{width:76mm;border:1px solid #111;font-size:10.5pt;border-collapse:collapse}.tot td{padding:3px 7px}.tot td:first-child{background:#e6f8dd;width:55%}.tot td:last-child{text-align:right;background:#fff}'
+    + '.tot tr.g td{font-weight:700}.tot tr.sep td{border-top:1px solid #111}.tot tr.net td{border-top:1.5px solid #111;font-weight:700;background:#fff;font-size:11.5pt}'
+    + '.fin{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;margin-top:14px;page-break-inside:avoid}.mentions{flex:1;font-family:Arial,sans-serif;font-size:9pt;line-height:1.45}'
+    + '.sign div{width:80mm;height:28mm;border:1px solid #111;border-radius:7px;padding:6px 9px;font-family:Arial,sans-serif;font-size:9.5pt;background:#fff}'
+    + '.pied{margin-top:16px;padding-top:6px;border-top:1px solid #ccc;page-break-inside:avoid}.pied-in{width:100%}'
+    + '.iban{font-size:11pt;font-weight:700}.iban span{font-weight:400}'
+    + '.legal{font-family:Arial,sans-serif;font-size:7.6pt;line-height:1.35;margin-top:5px}.droite{text-align:right;font-family:Arial,sans-serif;font-size:7.6pt;margin-top:5px;line-height:1.55}'
+    + '</style></head><body><div class="feuille">'
     + '<div class="haut"><img class="logo" src="' + LOGO_PDO + '" alt="' + x(e.nom) + '">'
     + '<div class="cases"><div class="case"><b>Devis N°</b><span>' + x(d.numero) + '</span></div><div class="case"><b>Date</b><span>' + fmtSlash(d.date_devis) + '</span></div><div class="case"><b>Valable jusqu\'au</b><span>' + fmtSlash(fin) + '</span></div></div></div>'
     + '<div class="blocs"><div class="ent">' + lignesAdrBrut(e.adresse) + '<table>'
@@ -3593,9 +3622,9 @@ function imprimerDevis() {
     + '<div class="fin"><div class="mentions">' + (d.conditions ? x(d.conditions).replace(/\n/g, '<br>') + '<br>' : '') + 'Devis valable ' + (d.validite_jours || 30) + ' jours, jusqu\'au ' + fmtFr(fin) + '.<br>'
     + (a10 && e.mention_tva10 ? x(e.mention_tva10) + '<br>' : '') + (t.sap && e.mention_sap ? x(e.mention_sap) + (e.sap_numero ? ' Organisme déclaré SAP n° ' + x(e.sap_numero) + '.' : '') + '<br>' : '') + (e.decennale ? x(e.decennale) : '') + '</div>'
     + '<div class="sign"><div>Bon pour accord — date et signature du client :</div></div></div>'
-    + '<div class="pied">' + (e.iban ? '<div class="iban">Pour tous réglements : IBAN <span>' + x(e.iban) + '</span>' + (e.bic ? '&nbsp; - &nbsp;BIC <span>' + x(e.bic) + '</span>' : '') + '</div>' : '')
+    + '<div class="pied"><div class="pied-in">' + (e.iban ? '<div class="iban">Pour tous réglements : IBAN <span>' + x(e.iban) + '</span>' + (e.bic ? '&nbsp; - &nbsp;BIC <span>' + x(e.bic) + '</span>' : '') + '</div>' : '')
     + '<div class="legal">' + (e.reserve ? '<b>RESERVE DE PROPRIETE :</b> ' + x(e.reserve) + '<br>' : '') + x(e.aleas || '') + '</div>'
-    + '<div class="droite">' + x(e.indemnite || '') + '<br>' + x(e.penalites || '') + '</div></div>'
+    + '<div class="droite">' + x(e.indemnite || '') + '<br>' + x(e.penalites || '') + '</div></div></div>'
     + '<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>';
   var w = window.open('', '_blank');
   if (!w) { showToast('Autorisez les fenêtres pour ce site afin d\'imprimer.'); return; }
@@ -3628,6 +3657,105 @@ function sauverEntreprise() {
   showToast('En-tête des devis enregistré.');
 }
 
+
+// ══════════════════════════════════════
+//  ARTICLES DES DEVIS (Paramètres) : prix sans majoration + majoration
+// ══════════════════════════════════════
+function majGlobale() { return nombre(DB.majoration); }
+function majArticle(a) { return a.majoration === null || a.majoration === undefined || a.majoration === '' ? majGlobale() : nombre(a.majoration); }
+function prixMajore(a) { return Math.round(nombre(a.prix_base) * (1 + majArticle(a) / 100) * 100) / 100; }
+function articleParDesignation(des) {
+  var d = String(des || '').trim().toLowerCase();
+  return (DB.articles || []).find(function(a) { return a.designation.trim().toLowerCase() === d; }) || null;
+}
+function articlesTries() { return (DB.articles || []).slice().sort(function(a, b) { return a.designation.localeCompare(b.designation, 'fr', { sensitivity: 'base' }); }); }
+function pct(n) { return String(Math.round(n * 100) / 100).replace('.', ',') + ' %'; }
+
+function renderArticles() {
+  var g = document.getElementById('majGlobale');
+  if (!g) return;
+  g.value = DB.majoration != null && DB.majoration !== '' ? DB.majoration : '';
+  dessinerArticles();
+}
+function dessinerArticles() {
+  var el = document.getElementById('listeArticles');
+  if (!el) return;
+  var q = (document.getElementById('rechArticle').value || '').toLowerCase().trim();
+  var L = articlesTries().filter(function(a) { return !q || ((a.ref || '') + ' ' + a.designation).toLowerCase().indexOf(q) >= 0; });
+  el.innerHTML = L.length ? L.map(function(a) {
+    var propre = !(a.majoration === null || a.majoration === undefined || a.majoration === '');
+    return '<div class="art-ligne" onclick="editerArticle(\'' + a.id + '\')"><div class="art-nom"><b>' + escHtml(a.designation) + '</b><span>' + [a.ref && escHtml(a.ref), escHtml(a.unite), 'TVA ' + a.tva + ' %', a.sap ? 'crédit d\'impôt' : ''].filter(Boolean).join(' · ') + '</span></div>'
+      + '<div class="art-prix"><span>' + euros(a.prix_base) + ' <i>+' + pct(majArticle(a)) + (propre ? '' : ' par défaut') + '</i></span><b>' + euros(prixMajore(a)) + ' HT</b></div></div>';
+  }).join('') : '<p class="ch-sous" style="padding:8px 2px">' + (q ? 'Aucun article trouvé.' : 'Aucun article. Ajoutez vos désignations habituelles avec « + Article ».') + '</p>';
+}
+function sauverMajoration(v) {
+  DB.majoration = String(v).replace(',', '.').trim();
+  saveLocal();
+  executer({ cle: 'config:majoration', methode: 'POST', chemin: 'config', corps: [{ cle: 'majoration', valeur: DB.majoration }] });
+  dessinerArticles();
+  showToast('Majoration par défaut : ' + pct(majGlobale()));
+}
+function editerArticle(id) {
+  var a = id ? (DB.articles || []).find(function(x) { return x.id === id; }) : { id: genId(), ref: '', designation: '', unite: 'u', prix_base: '', majoration: null, tva: 20, sap: false };
+  modalCh('<h3>' + (id ? 'Modifier l\'article' : 'Nouvel article') + '</h3>'
+    + '<div class="fg"><label>Désignation</label><textarea id="arDes" rows="2">' + escHtml(a.designation) + '</textarea></div>'
+    + '<div class="fr2"><div class="fg"><label>Référence (facultatif)</label><input type="text" id="arRef" value="' + escAttr(a.ref || '') + '"></div>'
+    + '<div class="fg"><label>Unité</label><select id="arUnite">' + UNITES.map(function(u) { return '<option' + (u === a.unite ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div></div>'
+    + '<div class="fr2"><div class="fg"><label>Prix HT sans majoration</label><input type="text" inputmode="decimal" id="arBase" value="' + escAttr(a.prix_base) + '" oninput="majApercuArticle()"></div>'
+    + '<div class="fg"><label>Majoration %</label><input type="text" inputmode="decimal" id="arMaj" placeholder="par défaut : ' + pct(majGlobale()) + '" value="' + escAttr(a.majoration == null ? '' : a.majoration) + '" oninput="majApercuArticle()"></div></div>'
+    + '<div class="art-apercu" id="arApercu"></div>'
+    + '<div class="fr2"><div class="fg"><label>TVA</label><select id="arTva"><option value="20"' + (String(a.tva) !== '10' ? ' selected' : '') + '>20 %</option><option value="10"' + (String(a.tva) === '10' ? ' selected' : '') + '>10 %</option></select></div>'
+    + '<div class="fg"><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:13px;color:var(--texte)"><input type="checkbox" id="arSap" style="width:20px;height:20px;accent-color:var(--vert)"' + (a.sap ? ' checked' : '') + '> Crédit d\'impôt</label></div></div>'
+    + '<div class="modal-actions">' + (id ? '<button class="btn btn-rouge" onclick="supprimerArticle(\'' + id + '\')">Supprimer</button>' : '') + '<button class="btn" onclick="fermerModalCh()">Annuler</button><button class="btn btn-vert" id="arOk">Enregistrer</button></div>');
+  majApercuArticle();
+  document.getElementById('arOk').onclick = function() {
+    var des = document.getElementById('arDes').value.trim();
+    if (!des) { showToast('Indiquez la désignation.'); return; }
+    var m = document.getElementById('arMaj').value.trim();
+    var row = { id: a.id, ref: document.getElementById('arRef').value.trim() || null, designation: des, unite: document.getElementById('arUnite').value,
+      prix_base: nombre(document.getElementById('arBase').value), majoration: m === '' ? null : nombre(m),
+      tva: nombre(document.getElementById('arTva').value), sap: document.getElementById('arSap').checked };
+    var i = (DB.articles || []).findIndex(function(x) { return x.id === a.id; });
+    if (i >= 0) DB.articles[i] = row; else DB.articles = (DB.articles || []).concat([row]);
+    saveLocal();
+    executer({ cle: 'articles:' + a.id, methode: 'POST', chemin: 'articles', corps: [row] });
+    fermerModalCh(); dessinerArticles(); showToast('Article enregistré.');
+  };
+}
+function majApercuArticle() {
+  var base = nombre(document.getElementById('arBase').value), m = document.getElementById('arMaj').value.trim();
+  var taux = m === '' ? majGlobale() : nombre(m);
+  document.getElementById('arApercu').innerHTML = 'Prix dans les devis : <b>' + euros(Math.round(base * (1 + taux / 100) * 100) / 100) + ' HT</b> <span>(' + euros(base) + ' + ' + pct(taux) + ')</span>';
+}
+function supprimerArticle(id) {
+  if (!confirm('Supprimer cet article du catalogue ? Les devis déjà faits ne changent pas.')) return;
+  DB.articles = (DB.articles || []).filter(function(x) { return x.id !== id; }); saveLocal();
+  executer({ cle: 'articles:' + id, methode: 'DELETE', chemin: 'articles?id=eq.' + encodeURIComponent(id) });
+  fermerModalCh(); dessinerArticles();
+}
+// Dans un devis : choisir des articles du catalogue
+function choisirArticles() {
+  modalCh('<h3>Ajouter des articles</h3><input type="text" class="search-input" id="chxArt" placeholder="🔍 Chercher un article…" oninput="dessinerChoixArticles()" style="width:100%;margin-bottom:8px">'
+    + '<div id="chxListe" style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto"></div>'
+    + '<div class="modal-actions"><button class="btn btn-vert" onclick="fermerModalCh()">Terminé</button></div>');
+  dessinerChoixArticles();
+}
+function dessinerChoixArticles() {
+  var q = (document.getElementById('chxArt').value || '').toLowerCase().trim();
+  var L = articlesTries().filter(function(a) { return !q || ((a.ref || '') + ' ' + a.designation).toLowerCase().indexOf(q) >= 0; });
+  document.getElementById('chxListe').innerHTML = L.length ? L.map(function(a) {
+    return '<button class="art-ligne" style="text-align:left;font:inherit;color:inherit" onclick="ajouterArticleAuDevis(\'' + a.id + '\')"><div class="art-nom"><b>' + escHtml(a.designation) + '</b><span>' + escHtml(a.unite) + ' · TVA ' + a.tva + ' %</span></div><div class="art-prix"><b>' + euros(prixMajore(a)) + ' HT</b></div></button>';
+  }).join('') : '<p class="ch-sous">Aucun article. Ajoutez-les dans Paramètres → Articles des devis.</p>';
+}
+function ajouterArticleAuDevis(id) {
+  var a = (DB.articles || []).find(function(x) { return x.id === id; });
+  if (!a || !devisCourant) return;
+  var lignes = devisCourant.lignes, derniere = lignes[lignes.length - 1];
+  if (derniere && !String(derniere.designation || '').trim() && !nombre(derniere.prix_ht)) lignes.pop(); // remplace la ligne vide
+  lignes.push({ ref: a.ref || undefined, designation: a.designation, quantite: 1, unite: a.unite, prix_ht: prixMajore(a), tva: a.tva, sap: !!a.sap });
+  dessinerEditeurDevis();
+  showToast('Ajouté : ' + a.designation);
+}
 
 // ══════════════════════════════════════
 //  NOTES & CONTRATS
