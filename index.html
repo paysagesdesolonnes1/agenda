@@ -429,6 +429,12 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .art-prix { text-align:right; flex-shrink:0; } .art-prix span { display:block; font-size:11.5px; color:var(--texte-s); } .art-prix i { font-style:normal; color:var(--brun); }
 .art-prix b { color:var(--vert); font-size:14px; }
 .art-apercu { background:var(--vert-c); border-radius:8px; padding:8px 10px; margin:-2px 0 12px; font-size:13px; } .art-apercu b { color:var(--vert); font-size:15px; } .art-apercu span { color:var(--texte-s); font-size:12px; }
+.repli summary { list-style:none; cursor:pointer; }
+.repli summary::-webkit-details-marker { display:none; }
+.repli summary h3 { display:flex; align-items:center; gap:8px; margin-bottom:0 !important; }
+.repli summary h3::after { content:'▸'; margin-left:auto; color:var(--vert); font-size:16px; transition:transform .2s; }
+.repli[open] summary h3::after { transform:rotate(90deg); }
+.repli-nb { background:var(--vert-c); color:var(--vert); border-radius:20px; padding:1px 9px; font-size:12px; font-weight:600; }
 #loginScreen .err { color: #A32D2D; font-size: 13px; display: none; }
   
 </style>
@@ -571,10 +577,12 @@ body.mode-employe .reserve-cogerant { display:none !important; }
     </div>
   </div>
   <div class="param-s">
-    <h3>Tâches prédéfinies</h3>
-    <div id="tachesPredefList" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px"></div>
-    <div style="display:flex;gap:6px">
-      <input type="text" id="nouvelleTache" placeholder="Nouvelle tâche..." style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:7px;font-size:14px">
+    <details class="repli">
+      <summary><h3>Tâches prédéfinies <span id="nbTaches" class="repli-nb"></span></h3></summary>
+      <div id="tachesPredefList" style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0"></div>
+    </details>
+    <div style="display:flex;gap:6px;margin-top:10px">
+      <input type="text" id="nouvelleTache" placeholder="Nouvelle tâche..." style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:7px;font-size:14px" onkeydown="if(event.key==='Enter'){event.preventDefault();ajouterTachePredef();}">
       <button class="btn btn-vert btn-sm" onclick="ajouterTachePredef()">Ajouter</button>
     </div>
   </div>
@@ -587,17 +595,21 @@ body.mode-employe .reserve-cogerant { display:none !important; }
     </div>
   </div>
   <div class="param-s">
-    <h3>Articles des devis</h3>
-    <div class="fr2">
+    <details class="repli">
+    <summary><h3>Articles des devis <span id="nbArticles" class="repli-nb"></span></h3></summary>
+    <div class="fr2" style="margin-top:10px">
       <div class="fg"><label>Majoration par défaut (%)</label><input type="text" inputmode="decimal" id="majGlobale" placeholder="Ex : 30" onchange="sauverMajoration(this.value)"></div>
       <div class="fg"><label>Chercher</label><input type="text" id="rechArticle" placeholder="Désignation, référence…" oninput="dessinerArticles()"></div>
     </div>
     <div id="listeArticles"></div>
     <button class="btn btn-vert" onclick="editerArticle()">+ Article</button>
+    </details>
   </div>
   <div class="param-s">
-    <h3>Entreprise (en-tête des devis)</h3>
-    <div id="paramsEntreprise"></div>
+    <details class="repli">
+    <summary><h3>Entreprise (en-tête des devis)</h3></summary>
+    <div id="paramsEntreprise" style="margin-top:10px"></div>
+    </details>
   </div>
   <div class="param-s">
     <h3>Compte</h3>
@@ -1828,6 +1840,7 @@ function renderParams(){
   document.getElementById('paramSupabaseKey').value = DB.supabaseKey || '';
   DB.tachesPredef.sort(function(a, b) { return a.localeCompare(b); });
   var tl=document.getElementById('tachesPredefList');
+  document.getElementById('nbTaches').textContent = DB.tachesPredef.length;
   tl.innerHTML=DB.tachesPredef.map(function(t,i){ return '<span style="display:inline-flex;align-items:center;gap:4px;background:#EAF3DE;color:#3B6D11;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:500;margin:2px">'+t+'<button onclick="suppTachePredef('+i+')" style="background:none;border:none;cursor:pointer;color:#3B6D11;font-size:13px;padding:0">×</button></span>'; }).join('');
   DB.collaborateurs.sort(function(a, b) { return a.localeCompare(b); });
   var cl=document.getElementById('collabList');
@@ -3678,6 +3691,7 @@ function renderArticles() {
   dessinerArticles();
 }
 function dessinerArticles() {
+  var nbA=document.getElementById('nbArticles'); if(nbA) nbA.textContent=(DB.articles||[]).length;
   var el = document.getElementById('listeArticles');
   if (!el) return;
   var q = (document.getElementById('rechArticle').value || '').toLowerCase().trim();
