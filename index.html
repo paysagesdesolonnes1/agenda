@@ -368,6 +368,61 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .case-accepte input { width:22px; height:22px; accent-color:var(--vert); }
 @media (max-width: 640px) { .ld-chiffres { grid-template-columns: 1fr 1fr 1fr; } .ld-total { text-align:left; } .ld-suppr { justify-self:end; }
   .nav-tabs { overflow-x:auto; scrollbar-width:none; } .nav-tabs::-webkit-scrollbar { display:none; } .nav-tab { flex:1 0 auto !important; padding:10px 7px !important; font-size:12.5px !important; } }
+.ch-recherche { display:flex; gap:8px; max-width:760px; margin:0 auto; }
+.ch-recherche .search-input { flex:1; font-size:15px; padding:9px 12px; }
+.ch-chips { display:flex; gap:6px; overflow-x:auto; padding:10px 0; max-width:760px; margin:0 auto; scrollbar-width:none; }
+.ch-chips::-webkit-scrollbar { display:none; }
+.ch-chips button { flex:none; border:1px solid var(--border); background:white; border-radius:20px; padding:6px 13px; font-size:12.5px; font-weight:500; cursor:pointer; color:var(--texte); }
+.ch-chips button.on { background:var(--vert); border-color:var(--vert); color:white; font-weight:600; }
+#listeFils { max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:8px; }
+.ch-carte { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; cursor:pointer; font:inherit; color:inherit; }
+.ch-carte:active { background:var(--vert-c); border-color:var(--vert-m); }
+.ch-carte-txt { flex:1; min-width:0; } .ch-carte-txt b, .ch-carte-txt span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ch-carte-txt b { font-size:14px; } .ch-carte-txt span { font-size:12px; color:var(--texte-s); }
+.ch-carte-droite { font-size:11px; color:var(--texte-s); text-align:right; flex-shrink:0; }
+.ch-vide { text-align:center; padding:40px 20px; color:var(--texte-s); } .ch-vide h3 { color:var(--texte); font-size:16px; margin-bottom:6px; }
+#vueFil { max-width:760px; margin:0 auto; }
+.ch-tete { display:flex; align-items:center; gap:10px; padding:4px 0 8px; position:sticky; top:0; z-index:20; background:var(--bg); }
+.ch-tete h2 { font-size:17px; overflow-wrap:anywhere; } .ch-sous { font-size:12px; color:var(--texte-s); }
+.ch-statut { border:0; border-radius:20px; background:var(--vert-c); color:var(--vert); font-weight:600; font-size:12px; padding:8px 12px; cursor:pointer; }
+.ch-statut:disabled { cursor:default; }
+.ch-onglets { display:flex; overflow-x:auto; border-bottom:1px solid var(--border); scrollbar-width:none; position:sticky; top:52px; z-index:19; background:var(--bg); }
+.ch-onglets::-webkit-scrollbar { display:none; }
+.ch-onglets button { flex:none; border:0; background:none; padding:10px 12px; font-size:14px; font-weight:600; color:var(--texte-s); border-bottom:3px solid transparent; cursor:pointer; }
+.ch-onglets button.on { color:var(--vert); border-bottom-color:var(--vert); }
+.ch-contenu { padding:12px 2px 10px; min-height:45vh; display:flex; flex-direction:column; gap:8px; }
+.ch-contenu > .btn { align-self:flex-start; }
+.msg-doc { color:var(--vert); font-weight:600; text-decoration:underline; font-size:13px; }
+.msg-actions { display:flex; gap:10px; margin-top:4px; } .msg-actions button { background:none; border:0; padding:0; font-size:12px; color:var(--texte-s); text-decoration:underline; cursor:pointer; }
+.fil-saisie { max-width:760px; }
+.fil-saisie .fil-envoyer { width:auto !important; border-radius:20px !important; padding:0 16px !important; font-size:14px !important; }
+.fil-saisie .btn { border-radius:10px !important; }
+.fil-options { display:flex; gap:12px; align-items:center; padding:2px 4px 8px; font-size:12px; color:var(--texte-s); max-width:760px; }
+.fil-options select { border:1px solid var(--border); border-radius:7px; padding:4px 8px; font-size:12px; background:white; }
+.gal { display:grid; grid-template-columns:repeat(auto-fill,minmax(105px,1fr)); gap:6px; }
+.gal button, .gal > img { border:0; padding:0; background:var(--gris-c); aspect-ratio:1; border-radius:8px; overflow:hidden; cursor:zoom-in; width:100%; object-fit:cover; }
+.gal img { width:100%; height:100%; object-fit:cover; display:block; }
+.gal-choix { position:relative; display:block; aspect-ratio:1; border-radius:8px; overflow:hidden; } .gal-choix input { position:absolute; top:6px; left:6px; width:24px; height:24px; accent-color:var(--vert); }
+.ch-h3 { font-size:14px; margin:14px 0 4px; } .ch-h4 { font-size:12px; color:var(--vert); margin-top:8px; text-transform:uppercase; letter-spacing:.3px; }
+.tk { display:grid; grid-template-columns:36px 1fr auto; align-items:center; gap:6px; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:8px 10px; }
+.tk input { width:22px; height:22px; accent-color:var(--vert); margin:auto; } .tk b { font-weight:600; overflow-wrap:anywhere; } .tk.ok b { text-decoration:line-through; color:var(--texte-s); }
+.retard { color:var(--rouge); font-weight:600; }
+.ch-boutons { display:flex; flex-wrap:wrap; gap:6px; }
+.ch-rapport { display:block; width:100%; text-align:left; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; cursor:pointer; font:inherit; color:inherit; }
+.ch-rapport b { display:block; font-size:14px; }
+.ch-dl { display:grid; grid-template-columns:100px 1fr; gap:10px 12px; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:14px; margin:0; }
+.ch-dl dt { color:var(--texte-s); font-size:13px; } .ch-dl dd { margin:0; overflow-wrap:anywhere; white-space:pre-wrap; } .ch-dl a { color:var(--vert); }
+#rpSig { width:100%; height:150px; border:1px dashed var(--texte-s); border-radius:8px; touch-action:none; background:white; display:block; }
+#camera { position:fixed; inset:0; background:#000; z-index:10050; flex-direction:column; }
+#camVideo { flex:1; min-height:0; width:100%; object-fit:cover; background:#000; }
+#camFlash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .15s; }
+.cam-haut { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:12px; color:#fff; font-weight:700; text-shadow:0 1px 3px #000; }
+.cam-bande { display:flex; gap:8px; overflow-x:auto; padding:10px 10px 4px; background:#000; min-height:80px; }
+.cam-bande div { position:relative; flex:none; } .cam-bande img { width:62px; height:62px; object-fit:cover; border-radius:6px; display:block; }
+.cam-bande button { position:absolute; top:-6px; right:-6px; width:24px; height:24px; border-radius:50%; border:0; background:#fff; color:#000; font-size:14px; line-height:1; padding:0; }
+.cam-bas { display:flex; justify-content:space-between; align-items:center; padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px)); background:#000; }
+.cam-bas .btn { min-width:96px; } .cam-bas .btn:disabled { opacity:.5; }
+.cam-declencheur { width:74px; height:74px; border-radius:50%; border:5px solid #fff; background:#fff; box-shadow:inset 0 0 0 3px #000; cursor:pointer; } .cam-declencheur:active { transform:scale(.9); }
 #loginScreen .err { color: #A32D2D; font-size: 13px; display: none; }
   
 </style>
@@ -461,9 +516,10 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 
 <div class="page" id="page-fil">
   <div id="vueListeFils">
-    <div class="toolbar"><input type="text" class="search-input" id="rechercheFil" placeholder="🔍 Chercher un client…" oninput="dessinerListeFils()" style="max-width:320px">
-      <button class="btn btn-vert" onclick="ouvrirChoixClientFil()">+ Nouveau fil</button></div>
-    <div id="listeFils" class="alpha-section"></div>
+    <div class="ch-recherche"><input type="text" class="search-input" id="rechercheFil" placeholder="Chercher un chantier" oninput="dessinerListeFils()">
+      <button class="btn btn-vert reserve-cogerant" onclick="editerChantier()">Nouveau</button></div>
+    <div class="ch-chips" id="chipsStatutCh"></div>
+    <div id="listeFils"></div>
   </div>
   <div id="vueFil" style="display:none"></div>
 </div>
@@ -530,6 +586,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   </div>
   <div class="param-s">
     <h3>Compte</h3>
+    <div class="fg reserve-cogerant"><label>Votre prénom sur les messages des chantiers (facultatif)</label><input type="text" id="paramNomFil" placeholder="Ex : Nico" onchange="localStorage.setItem('pdo_nom_fil', this.value.trim())"></div>
     <button class="btn btn-rouge" onclick="seDeconnecter()">Se déconnecter</button>
   </div>
 </div>
@@ -614,7 +671,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
     <div class="modal-actions">
       <button class="btn" onclick="fermerModalC()">Annuler</button>
       <button class="btn btn-rouge" id="btnSuppC" style="display:none" onclick="supprimerCreneau()">Supprimer</button>
-      <button class="btn" id="btnFilC" style="display:none" onclick="var id=clientSel&&clientSel.id;fermerModalC();if(id)ouvrirFil(id)">💬 Fil</button>
+      <button class="btn" id="btnFilC" style="display:none" onclick="var id=clientSel&&clientSel.id;fermerModalC();if(id)ouvrirFil(id)">🏗️ Chantier</button>
       <button class="btn" id="btnDupliquerC" style="background: var(--gris-c);" onclick="dupliquerCreneau()">Dupliquer</button>
       <button class="btn btn-vert" id="btnEnregC" onclick="sauvegarderCreneau()">Enregistrer</button>
     </div>
@@ -794,16 +851,15 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   <img id="photoGrande" alt="" style="max-width:100%;max-height:92vh;border-radius:8px">
 </div>
 
-<div class="overlay" id="overlayChoixFil">
-  <div class="modal" style="display:flex;flex-direction:column;max-height:85vh">
-    <h3>Ouvrir le fil d'un client</h3>
-    <input type="text" id="choixFilRecherche" class="search-input" placeholder="🔍 Nom, adresse…" oninput="dessinerChoixClientFil()" style="flex:none;margin-bottom:8px">
-    <div id="choixFilListe" style="overflow-y:auto;flex:1;min-height:120px;display:flex;flex-direction:column;gap:6px"></div>
-    <div class="modal-actions">
-      <button class="btn" onclick="document.getElementById('overlayChoixFil').classList.remove('open')">Annuler</button>
-      <button class="btn btn-vert reserve-cogerant" onclick="nouveauClientPourFil()">+ Nouvelle fiche client</button>
-    </div>
-  </div>
+<div class="overlay" id="overlayCh" onclick="if(event.target===this)fermerModalCh()">
+  <div class="modal" id="modalCh"></div>
+</div>
+
+<div id="camera" style="display:none">
+  <video id="camVideo" playsinline muted autoplay></video><div id="camFlash"></div>
+  <div class="cam-haut"><button class="btn" id="camAnnuler" onclick="camAnnuler(this)">Annuler</button><span id="camNb">0 photo</span></div>
+  <div class="cam-bande" id="camBande"></div>
+  <div class="cam-bas"><button class="btn" onclick="camTourner()" aria-label="Changer de caméra">🔄</button><button class="cam-declencheur" onclick="camDeclencher()" aria-label="Prendre une photo"></button><button class="btn btn-vert" id="camEnvoyer" onclick="camEnvoyer()" disabled>Envoyer</button></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -929,6 +985,7 @@ var DB = {
   notes_globales: '',
   notes_perso: '',
   devis: [],
+  chantiers: [],
   entreprise: null,
   acces: [],
   uid: null,
@@ -1026,7 +1083,7 @@ function showPage(id, noHistory) {
   if (id === 'moi') { afficherMonCalendrier(); return; }
   if(id==='clients'){ document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
   if(id==='agenda'){renderAgenda();}
-  if(id==='params'){renderParams(); renderParamsEntreprise();}
+  if(id==='params'){renderParams(); renderParamsEntreprise(); document.getElementById('paramNomFil').value = localStorage.getItem('pdo_nom_fil') || '';}
   if(id==='fil'){ afficherListeFils(); }
   if(id==='devis'){ afficherListeDevis(); }
   if(id==='equipe'){ document.getElementById('vueFichePersonne').style.display='none'; document.getElementById('vueEquipe').style.display='block'; afficherEquipe(); }
@@ -1039,6 +1096,7 @@ window.addEventListener('popstate', function(e) {
   var state = e.state;
   if (!state) { showPage('agenda'); return; }
   if (state.page === 'devisEdit') { ouvrirDevis(state.devisId, true); return; }
+  if (state.page === 'chantier') { ouvrirChantier(state.chantierId, true); return; }
   if (state.page === 'filClient') { ouvrirFil(state.clientId, true); return; }
   if (state.page === 'personne') { afficherFichePersonne(state.personneId, true); return; }
   if (state.page === 'fiche') { afficherFiche(state.clientId, true); }
@@ -1603,7 +1661,7 @@ function afficherFiche(id, noHistory) {
     statsGlobalHtml += '</div>';
     if (data.estimes) statsGlobalHtml += '<div style="max-width:600px;margin:-8px auto 12px;font-size:11px;color:var(--brun)">⚠️ ' + data.estimes + ' créneau' + (data.estimes>1?'x':'') + ' sans équipe renseignée, compté' + (data.estimes>1?'s':'') + ' à 2 personnes.</div>';
   });
-  var devisHtml = devisClientHtml(c) + '<div class="titre-fiche" style="display:flex; align-items:center; gap:12px;"><span>Documents (Drive)</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalDevis()">+ Ajouter</button></div>';
+  var devisHtml = chantiersClientHtml(c) + devisClientHtml(c) + '<div class="titre-fiche" style="display:flex; align-items:center; gap:12px;"><span>Documents (Drive)</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalDevis()">+ Ajouter</button></div>';
   if (c.devis && c.devis.length > 0) {
     c.devis.forEach(function(d, idx) {
       var bc = 'e'; var bl = 'Important'; var bdColor = 'var(--brun)';
@@ -1627,7 +1685,7 @@ function afficherFiche(id, noHistory) {
   }).join('') : '<div style="color:#5F5E5A; font-style:italic; font-size:13px; max-width:600px; margin:0 auto; padding:0 10px;">Aucune intervention.</div>';
 
   fiche.innerHTML='<button class="back-btn" onclick="retourClients()">← Retour aux clients</button>'
-    +'<div class="fiche-header" style="max-width:600px; margin:0 auto 16px auto;"><div class="fiche-init">'+init+'</div><div style="flex:1"><div style="display:flex; align-items:center; gap:12px;"><div style="font-size:18px;font-weight:600">'+c.nom+(c.prenom?' '+c.prenom:'')+'</div><button class="btn btn-sm" onclick="ouvrirModalClient(\''+c.id+'\')">Modifier</button><button class="btn btn-sm" onclick="ouvrirFil(\''+c.id+'\')">💬 Fil</button></div><div style="font-size:13px;color:#5F5E5A;margin-top:2px;">'+[c.tel,c.email].filter(Boolean).join(' · ')+'</div>' 
+    +'<div class="fiche-header" style="max-width:600px; margin:0 auto 16px auto;"><div class="fiche-init">'+init+'</div><div style="flex:1"><div style="display:flex; align-items:center; gap:12px;"><div style="font-size:18px;font-weight:600">'+c.nom+(c.prenom?' '+c.prenom:'')+'</div><button class="btn btn-sm" onclick="ouvrirModalClient(\''+c.id+'\')">Modifier</button><button class="btn btn-sm" onclick="ouvrirFil(\''+c.id+'\')">🏗️ Chantier</button></div><div style="font-size:13px;color:#5F5E5A;margin-top:2px;">'+[c.tel,c.email].filter(Boolean).join(' · ')+'</div>' 
     + (c.adresse ? '<div style="margin-top:10px;"><div style="font-size:13px; color:var(--texte); margin-bottom:6px; font-weight:500;">📍 ' + c.adresse + '</div><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.adresse) + '" target="_blank" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; background:white; color:var(--texte-s); border:1px solid var(--border); border-radius:4px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; text-decoration:none; box-shadow:0 1px 2px rgba(0,0,0,0.05);">🗺️ Ouvrir la carte</a></div>' : '') 
     + (c.notes?'<div style="font-size:12px;color:#5F5E5A;font-style:italic;margin-top:2px">'+c.notes+'</div>':'')+'</div></div>'
     + statsGlobalHtml + devisHtml + ivHtml;
@@ -1964,6 +2022,7 @@ function chargerDepuisSupabase(avecConfig) {
   reqs.push(lireOpt(emp ? 'notes_perso' : 'acces'));
   reqs.push(emp ? lireOpt('equipe_annuaire') : Promise.resolve(null));
   reqs.push(emp ? Promise.resolve(null) : lireOpt('devis'));
+  reqs.push(lireOpt('chantiers'));
   return Promise.all(reqs).then(function(results) {
     if (version !== modifsLocales || FILE_ATTENTE.length || envoisEnCours > 0) return false;
     DB.clients = results[0].map(function(c) {
@@ -1978,6 +2037,7 @@ function chargerDepuisSupabase(avecConfig) {
       });
     }
     if (Array.isArray(results[6])) DB.devis = results[6];
+    if (Array.isArray(results[7])) DB.chantiers = results[7];
     if (emp && Array.isArray(results[5])) {
       // sa propre fiche complète + les collègues (dates et motif des absences)
       var moi = DB.personnel.filter(function(pe) { return pe.id === DB.personneId; });
@@ -2068,6 +2128,7 @@ function loadLocal(){
     if(d.collaborateurs) DB.collaborateurs=d.collaborateurs;
     if(d.personnel) DB.personnel=d.personnel;
     if(d.devis) DB.devis=d.devis;
+    if(d.chantiers) DB.chantiers=d.chantiers;
     if(d.entreprise) DB.entreprise=d.entreprise;
     if(d.acces) DB.acces=d.acces;
     if(d.notes_perso !== undefined) DB.notes_perso=d.notes_perso;
@@ -2682,187 +2743,390 @@ function supprimerPeriode() {
 }
 
 // ══════════════════════════════════════
-//  FIL CLIENT (façon Kraaft) : photos, position, notes
+//  CHANTIERS : fil (façon Kraaft), photos, tâches, rapports, dossier
 // ══════════════════════════════════════
 var BUCKET_PHOTOS = 'photos-chantiers';
-var filClient = null, filMessages = [], urlsPhotos = {};
-function escHtml(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+var STATUTS_CH = ['À démarrer', 'En cours', 'En attente', 'Terminé'];
+var TYPES_CH = ['Terrasse', 'Création paysagère', 'Maçonnerie', 'Clôture', 'Allée / accès', 'Élagage', 'Entretien', 'Autre'];
+var TAGS_CH = ['Info', 'Avancement', 'Problème', 'Matériel'];
+var MODELES_RAPPORT = {
+  jour: { n: 'Compte rendu de chantier', f: [['meteo', 'Météo'], ['travaux', 'Travaux réalisés', 1], ['materiel', 'Matériel et fournitures utilisés', 1], ['probleme', 'Problèmes rencontrés', 1], ['suite', 'À prévoir pour la suite', 1]] },
+  visite: { n: 'Visite et prise de cotes', f: [['demande', 'Demande du client', 1], ['cotes', 'Dimensions et surface', 1], ['sol', 'État du sol et niveaux', 1], ['acces', 'Accès au chantier (camion, mini-pelle)', 1], ['choix', 'Matériaux envisagés', 1], ['suite', 'Suite à donner', 1]] },
+  suppl: { n: 'Travaux supplémentaires', s: 1, f: [['descr', 'Travaux demandés en plus', 1], ['quant', 'Quantités'], ['prix', 'Montant HT convenu'], ['delai', 'Effet sur le délai']] },
+  fin: { n: 'Fin de chantier', s: 1, f: [['travaux', 'Travaux terminés', 1], ['reserves', 'Réserves éventuelles', 1], ['conseils', "Conseils d'entretien donnés", 1]] }
+};
+var chCourant = null, chOnglet = 'fil', filMessages = [], chTaches = [], chRapports = [], urlsPhotos = {}, resumeFils = {};
+var filtreStatutCh = 'Actifs', filApresNouveauClient = false, sigEncre = false;
+
+function escHtml(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function heureMin(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function lireRest(chemin) {
   return fetch(DB.supabaseUrl + '/rest/v1/' + chemin, { headers: sbHeaders() }).then(function(r) {
     if (!r.ok) throw new Error(String(r.status)); return r.json();
   });
 }
-// Nom affiché pour les cogérants (les employés : leur prénom est mis par Supabase)
-function monNomFil() {
-  if (estEmploye()) return monNom();
-  var n = localStorage.getItem('pdo_nom_fil');
-  if (!n) { n = (prompt('Votre prénom, affiché sur vos messages :') || '').trim(); if (n) localStorage.setItem('pdo_nom_fil', n); }
-  return n || '';
-}
+// Nom affiché : pour un employé, Supabase met son prénom ; pour un cogérant, le prénom réglé dans Paramètres (facultatif)
+function monNomFil() { return estEmploye() ? monNom() : (localStorage.getItem('pdo_nom_fil') || ''); }
+function chantierDe(id) { return (DB.chantiers || []).find(function(c) { return c.id === id; }) || null; }
+function nomPers(id) { var p = DB.personnel.find(function(x) { return x.id === id; }); return p ? nomCourt(p) : ''; }
+function initialesCh(t) { return String(t || '?').split(/\s+/).map(function(w) { return w[0] || ''; }).join('').slice(0, 2).toUpperCase(); }
+function urlSignee(p) { return p ? (urlsPhotos[p] || '') : ''; }
 
-// --- Liste des fils ---
-var resumeFils = {};
-function clientsAccessiblesFil() {
-  if (!estEmploye()) return DB.clients.slice();
-  var ids = {};
-  DB.interventions.forEach(function(iv) { if (iv.clientId) ids[iv.clientId] = true; });
-  return DB.clients.filter(function(c) { return ids[c.id]; });
-}
+// --- Liste des chantiers ---
 function afficherListeFils() {
   document.getElementById('vueFil').style.display = 'none';
   document.getElementById('vueListeFils').style.display = 'block';
+  chCourant = null;
   dessinerListeFils();
-  lireRest('fil?select=client_id,cree_le,texte,photo,auteur_nom&order=cree_le.desc&limit=2000').then(function(rows) {
-    resumeFils = {};
-    rows.forEach(function(m) {
-      var r = resumeFils[m.client_id] || (resumeFils[m.client_id] = { dernier: m, nb: 0, photos: 0 });
-      r.nb++; if (m.photo) r.photos++;
-    });
-    dessinerListeFils();
-  }).catch(function() { /* hors réseau : on garde l'ancien résumé */ });
+  Promise.all([lireRest('chantiers?select=*'), lireRest('fil?select=chantier_id,cree_le,texte,photo,doc,auteur_nom&order=cree_le.desc&limit=3000')])
+    .then(function(res) {
+      DB.chantiers = res[0]; saveLocal();
+      resumeFils = {};
+      res[1].forEach(function(m) { if (m.chantier_id && !resumeFils[m.chantier_id]) resumeFils[m.chantier_id] = m; });
+      dessinerListeFils();
+    }).catch(function() {});
 }
 function dessinerListeFils() {
+  document.getElementById('chipsStatutCh').innerHTML = ['Actifs'].concat(STATUTS_CH, ['Tous']).map(function(s) {
+    return '<button class="' + (s === filtreStatutCh ? 'on' : '') + '" onclick="filtreStatutCh=\'' + s + '\';dessinerListeFils()">' + s + '</button>';
+  }).join('');
   var q = (document.getElementById('rechercheFil').value || '').toLowerCase().trim();
-  var clients = clientsAccessiblesFil().filter(function(c) {
-    var t = ((c.nom || '') + ' ' + (c.prenom || '') + ' ' + (c.adresse || '')).toLowerCase();
-    return !q || t.indexOf(q) >= 0;
-  });
-  // Sans recherche, les cogérants ne voient que les clients qui ont déjà un fil
-  if (!q && !estEmploye()) clients = clients.filter(function(c) { return resumeFils[c.id]; });
-  clients.sort(function(a, b) {
-    var da = resumeFils[a.id] ? resumeFils[a.id].dernier.cree_le : '', db = resumeFils[b.id] ? resumeFils[b.id].dernier.cree_le : '';
-    return db.localeCompare(da) || (a.nom || '').localeCompare(b.nom || '', 'fr');
+  var liste = (DB.chantiers || []).filter(function(c) {
+    if (filtreStatutCh === 'Actifs' ? c.statut === 'Terminé' : (filtreStatutCh !== 'Tous' && c.statut !== filtreStatutCh)) return false;
+    var cl = clientDe(c.client_id);
+    return !q || [c.nom, c.type, nomClient(cl), cl && cl.adresse].join(' ').toLowerCase().indexOf(q) >= 0;
+  }).sort(function(a, b) {
+    var da = resumeFils[a.id] ? resumeFils[a.id].cree_le : a.cree_le || '', db = resumeFils[b.id] ? resumeFils[b.id].cree_le : b.cree_le || '';
+    return db.localeCompare(da);
   });
   var el = document.getElementById('listeFils');
-  if (!clients.length) {
-    el.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:20px">' + (q ? 'Aucun client trouvé.' : (estEmploye() ? 'Aucun client pour l\'instant.' : 'Aucun fil pour l\'instant. Touchez « + Nouveau fil » pour en démarrer un.')) + '</p>';
+  if (!liste.length) {
+    el.innerHTML = '<div class="ch-vide"><h3>Aucun chantier ici</h3><p>' + (estEmploye() ? 'Les chantiers des clients où vous avez un créneau apparaissent ici.' : 'Touchez « Nouveau » pour en créer un.') + '</p></div>';
     return;
   }
-  el.innerHTML = '<div class="clients-list">' + clients.map(function(c) {
-    var r = resumeFils[c.id], d = r ? new Date(r.dernier.cree_le) : null;
-    var apercu = r ? escHtml(r.dernier.auteur_nom || '') + ' : ' + (r.dernier.photo ? '📷 Photo' + (r.dernier.texte ? ' — ' : '') : '') + escHtml((r.dernier.texte || '').slice(0, 60)) : '<i>Pas encore de message</i>';
-    var init = (((c.nom || '')[0] || '') + ((c.prenom || '')[0] || '')).toUpperCase();
-    return '<div class="client-card" onclick="ouvrirFil(\'' + c.id + '\')"><div class="initiales">' + init + '</div><div class="client-info"><div class="client-nom">' + escHtml(c.nom + (c.prenom ? ' ' + c.prenom : '')) + '</div><div class="client-meta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + apercu + '</div></div>'
-      + (r ? '<div style="text-align:right;font-size:11px;color:var(--texte-s);flex-shrink:0">' + (fmt(d) === fmt(new Date()) ? heureMin(d) : fmtCourt(fmt(d))) + '<br>📷 ' + r.photos + '</div>' : '') + '</div>';
-  }).join('') + '</div>';
+  el.innerHTML = liste.map(function(c) {
+    var r = resumeFils[c.id], cl = clientDe(c.client_id), d = r ? new Date(r.cree_le) : null;
+    var apercu = r ? (r.photo ? '📷 Photo ' : r.doc ? '📄 Document ' : '') + (r.texte || '') : (cl && cl.adresse) || c.type;
+    return '<button class="ch-carte" onclick="ouvrirChantier(\'' + c.id + '\')"><span class="initiales">' + escHtml(initialesCh(c.nom)) + '</span>'
+      + '<span class="ch-carte-txt"><b>' + escHtml(c.nom) + '</b><span>' + escHtml(apercu) + '</span></span>'
+      + '<span class="ch-carte-droite">' + (d ? (fmt(d) === fmt(new Date()) ? heureMin(d) : fmtCourt(fmt(d))) : '') + (c.statut !== 'En cours' ? '<br><span class="badge ' + (c.statut === 'Terminé' ? 't' : 'p') + '">' + escHtml(c.statut) + '</span>' : '') + '</span></button>';
+  }).join('');
 }
 
-// --- Choisir un client pour démarrer un fil ---
-var filApresNouveauClient = false;
-function ouvrirChoixClientFil() {
-  document.getElementById('choixFilRecherche').value = '';
-  dessinerChoixClientFil();
-  document.getElementById('overlayChoixFil').classList.add('open');
-  setTimeout(function() { document.getElementById('choixFilRecherche').focus(); }, 100);
+// --- Ouvrir un chantier ---
+// Compatibilité : depuis une fiche client ou un créneau
+function ouvrirFil(clientId) {
+  var liste = (DB.chantiers || []).filter(function(c) { return c.client_id === clientId; });
+  if (liste.length) {
+    liste.sort(function(a, b) { return (b.statut !== 'Terminé') - (a.statut !== 'Terminé') || (b.cree_le || '').localeCompare(a.cree_le || ''); });
+    ouvrirChantier(liste[0].id);
+  } else if (!estEmploye()) { showPage('fil'); editerChantier(null, clientId); }
+  else showToast('Pas encore de chantier pour ce client.');
 }
-function dessinerChoixClientFil() {
-  var q = document.getElementById('choixFilRecherche').value.toLowerCase().trim();
-  var liste = clientsAccessiblesFil().filter(function(c) {
-    return !q || ((c.nom || '') + ' ' + (c.prenom || '') + ' ' + (c.adresse || '')).toLowerCase().indexOf(q) >= 0;
-  }).sort(function(a, b) { return (a.nom || '').localeCompare(b.nom || '', 'fr'); }).slice(0, 60);
-  document.getElementById('choixFilListe').innerHTML = liste.length ? liste.map(function(c) {
-    return '<div class="ac-item" style="border:1px solid var(--border);border-radius:7px" onclick="document.getElementById(\'overlayChoixFil\').classList.remove(\'open\');ouvrirFil(\'' + c.id + '\')"><b>' + escHtml(c.nom + (c.prenom ? ' ' + c.prenom : '')) + '</b>'
-      + (resumeFils[c.id] ? ' <span class="badge t">💬 ' + resumeFils[c.id].nb + '</span>' : '') + '<div style="font-size:11px;color:var(--texte-s)">' + escHtml(c.adresse || '') + '</div></div>';
-  }).join('') : '<p style="color:var(--texte-s);text-align:center;padding:10px">Aucun client trouvé.</p>';
-}
-function nouveauClientPourFil() {
-  document.getElementById('overlayChoixFil').classList.remove('open');
-  filApresNouveauClient = true;
-  ouvrirModalClient();
-  var q = document.getElementById('choixFilRecherche').value.trim();
-  if (q) document.getElementById('clientNom').value = q;
-}
-
-// --- Un fil ---
-function ouvrirFil(clientId, noHistory) {
-  var c = DB.clients.find(function(x) { return x.id === clientId; });
-  if (!c) { showToast('Client introuvable.'); return; }
-  if (!noHistory) pushState({ page: 'filClient', clientId: clientId });
+function ouvrirChantier(id, noHistory) {
+  var c = chantierDe(id);
+  if (!c) return;
+  if (!noHistory) pushState({ page: 'chantier', chantierId: id });
   showPage('fil', true);
-  filClient = c;
+  chCourant = c; chOnglet = 'fil'; filMessages = []; chTaches = []; chRapports = [];
   document.getElementById('vueListeFils').style.display = 'none';
   var v = document.getElementById('vueFil');
   v.style.display = 'block';
-  v.innerHTML = '<div class="fil-tete"><button class="back-btn" style="margin:0" onclick="history.back()">←</button><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">' + escHtml(c.nom + (c.prenom ? ' ' + c.prenom : '')) + '</div>'
-    + (c.adresse ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.adresse) + '" target="_blank" style="font-size:12px;color:var(--texte-s);text-decoration:none">📍 ' + escHtml(c.adresse) + '</a>' : '') + '</div>'
-    + (estEmploye() ? '' : '<button class="btn btn-sm" onclick="afficherFiche(\'' + c.id + '\')">Fiche</button>') + '</div>'
-    + '<div id="filMessages" class="fil-messages"><div class="loading">Chargement…</div></div>'
-    + '<div class="fil-saisie"><label class="btn fil-btn-photo" title="Ajouter des photos">📷<input type="file" accept="image/*" multiple style="display:none" onchange="envoyerPhotosFil(this)"></label>'
-    + '<textarea id="filTexte" rows="1" placeholder="Écrire une note…" oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,120)+\'px\'"></textarea>'
-    + '<button class="btn btn-vert" onclick="envoyerTexteFil()">➤</button></div>'
-    + '<label class="fil-gps"><input type="checkbox" id="filGps" checked> 📍 Joindre ma position</label>';
-  chargerFil();
+  var cl = clientDe(c.client_id);
+  v.innerHTML = '<div class="ch-tete"><button class="btn" onclick="history.back()">Retour</button><div style="flex:1;min-width:0"><h2>' + escHtml(c.nom) + '</h2><div class="ch-sous">' + escHtml(c.type) + (cl ? ' · ' + escHtml(nomClient(cl)) : '') + '</div></div>'
+    + '<button class="ch-statut" ' + (estEmploye() ? 'disabled' : 'onclick="editerChantier(\'' + c.id + '\')"') + '>' + escHtml(c.statut) + '</button></div>'
+    + '<div class="ch-onglets" id="chOnglets"></div>'
+    + '<div id="chContenu" class="ch-contenu"><div class="loading">Chargement…</div></div>'
+    + '<div id="chSaisie"><div class="fil-saisie">'
+    + '<button class="btn btn-vert" title="Prendre des photos" onclick="ouvrirCamera()">📷</button>'
+    + '<label class="btn fil-btn-photo" title="Photos de la galerie ou PDF">🖼️<input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="envoyerFichiersCh(this)"></label>'
+    + '<textarea id="filTexte" rows="1" placeholder="Votre message" oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,120)+\'px\'"></textarea>'
+    + '<button class="btn btn-vert fil-envoyer" onclick="envoyerTexteFil()">Envoyer</button></div>'
+    + '<div class="fil-options"><select id="filTag">' + TAGS_CH.map(function(t) { return '<option>' + t + '</option>'; }).join('') + '</select>'
+    + '<label><input type="checkbox" id="filGps" checked> 📍 Joindre ma position</label></div></div>';
+  dessinerOngletsCh();
+  chargerChantier();
 }
-function chargerFil() {
-  if (!filClient) return Promise.resolve();
-  var id = filClient.id;
-  return lireRest('fil?client_id=eq.' + encodeURIComponent(id) + '&select=*&order=cree_le.asc').then(function(rows) {
-    if (!filClient || filClient.id !== id) return;
-    filMessages = rows;
-    return signerPhotos(rows.filter(function(m) { return m.photo; }).map(function(m) { return m.photo; })).then(dessinerFil);
+function chargerChantier() {
+  if (!chCourant) return Promise.resolve();
+  var id = chCourant.id, e = encodeURIComponent(id);
+  return Promise.all([
+    lireRest('fil?chantier_id=eq.' + e + '&select=*&order=cree_le.asc'),
+    lireRest('taches?chantier_id=eq.' + e + '&select=*&order=cree_le.asc').catch(function() { return []; }),
+    lireRest('rapports?chantier_id=eq.' + e + '&select=*&order=cree_le.desc').catch(function() { return []; })
+  ]).then(function(r) {
+    if (!chCourant || chCourant.id !== id) return;
+    filMessages = r[0]; chTaches = r[1]; chRapports = r[2];
+    var chemins = [];
+    filMessages.forEach(function(m) { if (m.photo) chemins.push(m.photo); if (m.doc) chemins.push(m.doc); });
+    return signerPhotos(chemins).then(dessinerContenuCh);
   }).catch(function() {
-    var el = document.getElementById('filMessages');
-    if (el && !filMessages.length) el.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:20px">Pas de réseau : le fil s\'affichera au retour de la connexion.</p>';
+    var el = document.getElementById('chContenu');
+    if (el && !filMessages.length) el.innerHTML = '<div class="ch-vide"><p>Pas de réseau : le chantier s\'affichera au retour de la connexion.</p></div>';
   });
 }
-// Les photos sont privées : on demande des liens temporaires (1 h)
 function signerPhotos(chemins) {
-  var manquants = chemins.filter(function(p) { return !urlsPhotos[p]; });
+  var manquants = chemins.filter(function(p, i) { return p && !urlsPhotos[p] && chemins.indexOf(p) === i; });
   if (!manquants.length) return Promise.resolve();
   return fetch(DB.supabaseUrl + '/storage/v1/object/sign/' + BUCKET_PHOTOS, { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ expiresIn: 3600, paths: manquants }) })
     .then(function(r) { return r.ok ? r.json() : []; })
     .then(function(liste) { (liste || []).forEach(function(x) { if (x.signedURL) urlsPhotos[x.path] = DB.supabaseUrl + '/storage/v1' + x.signedURL; }); })
     .catch(function() {});
 }
-function dessinerFil() {
-  var el = document.getElementById('filMessages');
-  if (!el) return;
-  if (!filMessages.length) { el.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:30px 10px">Aucun message. Ajoutez une photo 📷 ou une note.</p>'; return; }
+function dessinerOngletsCh() {
+  document.getElementById('chOnglets').innerHTML = [['fil', 'Fil'], ['photos', 'Photos'], ['taches', 'Tâches'], ['rapports', 'Rapports'], ['dossier', 'Dossier']].map(function(o) {
+    return '<button class="' + (o[0] === chOnglet ? 'on' : '') + '" onclick="chOnglet=\'' + o[0] + '\';dessinerOngletsCh();dessinerContenuCh()">' + o[1] + '</button>';
+  }).join('');
+  document.getElementById('chSaisie').style.display = chOnglet === 'fil' ? '' : 'none';
+}
+function dessinerContenuCh() {
+  var el = document.getElementById('chContenu');
+  if (!el || !chCourant) return;
+  el.innerHTML = { fil: htmlFil, photos: htmlPhotos, taches: htmlTaches, rapports: htmlRapports, dossier: htmlDossier }[chOnglet]();
+  if (chOnglet === 'fil') descendreFil();
+}
+
+// --- Onglet Fil ---
+function htmlFil() {
+  if (!filMessages.length) return '<div class="ch-vide"><h3>Le fil est vide</h3><p>Écrivez un premier message ou prenez des photos du chantier.</p></div>';
   var jourPrec = '', html = '';
   filMessages.forEach(function(m) {
     var d = new Date(m.cree_le), jour = fmt(d);
     if (jour !== jourPrec) { html += '<div class="fil-jour">' + (jour === fmt(new Date()) ? "Aujourd'hui" : fmtFr(jour)) + '</div>'; jourPrec = jour; }
-    var moi = m.auteur && m.auteur === UID;
-    var peutSuppr = !estEmploye() || moi;
+    var moi = m.auteur && m.auteur === UID, peutSuppr = !estEmploye() || moi;
     html += '<div class="msg' + (moi ? ' moi' : '') + (m._envoi ? ' envoi' : '') + '">'
-      + '<div class="msg-tete">' + escHtml(m.auteur_nom || '') + ' · ' + heureMin(d) + (peutSuppr && !m._envoi ? ' <button class="msg-suppr" title="Supprimer" onclick="supprimerMessageFil(\'' + m.id + '\')">🗑</button>' : '') + '</div>'
-      + (m.photo ? (urlsPhotos[m.photo] || m._apercu ? '<img src="' + (m._apercu || urlsPhotos[m.photo]) + '" loading="lazy" onclick="voirPhoto(this.src)">' : '<div class="msg-photo-vide">📷 Photo</div>') : '')
+      + '<div class="msg-tete">' + (m.auteur_nom ? escHtml(m.auteur_nom) + ' · ' : '') + '<span style="font-weight:400;color:var(--texte-s)">' + heureMin(d) + '</span>'
+      + (m.tag && m.tag !== 'Info' ? ' <span class="badge ' + (m.tag === 'Problème' ? 'a' : 'p') + '">' + escHtml(m.tag) + '</span>' : '') + '</div>'
+      + (m.photo ? (urlSignee(m.photo) || m._apercu ? '<img src="' + (m._apercu || urlSignee(m.photo)) + '" loading="lazy" alt="Photo du chantier" onclick="voirPhoto(this.src)">' : '<div class="msg-photo-vide">📷 Photo</div>') : '')
+      + (m.doc ? '<div><a class="msg-doc" href="' + (urlSignee(m.doc) || '#') + '" target="_blank">📄 ' + escHtml(m.doc_nom || 'Document PDF') + '</a></div>' : '')
       + (m.texte ? '<div class="msg-texte">' + escHtml(m.texte).replace(/\n/g, '<br>') + '</div>' : '')
       + (m.lat ? '<a class="msg-gps" href="https://www.google.com/maps/search/?api=1&query=' + m.lat + ',' + m.lng + '" target="_blank">📍 Position</a>' : '')
-      + (m._envoi ? '<div class="msg-gps">Envoi…</div>' : '')
+      + (m._envoi ? '<div class="msg-gps">Envoi…</div>' : '<div class="msg-actions"><button onclick="tacheDepuisMessage(\'' + m.id + '\')">Créer une tâche</button>' + (peutSuppr ? '<button onclick="supprimerMessageFil(\'' + m.id + '\')">Supprimer</button>' : '') + '</div>')
       + '</div>';
   });
-  el.innerHTML = html;
-  descendreFil();
+  return html;
 }
 function descendreFil() {
-  setTimeout(function() {
-    var pg = document.getElementById('page-fil');
-    pg.scrollTop = pg.scrollHeight;
-    window.scrollTo(0, document.body.scrollHeight);
-  }, 30);
+  setTimeout(function() { var pg = document.getElementById('page-fil'); pg.scrollTop = pg.scrollHeight; window.scrollTo(0, document.body.scrollHeight); }, 40);
 }
 function voirPhoto(src) { document.getElementById('photoGrande').src = src; document.getElementById('overlayPhoto').classList.add('open'); }
 
-// Position du téléphone (si autorisée), sinon rien
+// --- Onglet Photos ---
+function htmlPhotos() {
+  var P = filMessages.filter(function(m) { return m.photo && !m._envoi; }).reverse(), D = filMessages.filter(function(m) { return m.doc && !m._envoi; });
+  var h = P.length ? '<div class="gal">' + P.map(function(m) {
+    return '<button onclick="voirPhoto(\'' + urlSignee(m.photo) + '\')"><img loading="lazy" src="' + urlSignee(m.photo) + '" alt="Photo du ' + fmtFr(fmt(new Date(m.cree_le))) + '"></button>';
+  }).join('') + '</div>' : '<div class="ch-vide"><h3>Pas encore de photo</h3><p>Les photos envoyées dans le fil se rangent ici.</p></div>';
+  if (D.length) h += '<h3 class="ch-h3">Documents</h3>' + D.map(function(m) { return '<p><a class="msg-doc" href="' + urlSignee(m.doc) + '" target="_blank">📄 ' + escHtml(m.doc_nom || 'Document PDF') + '</a></p>'; }).join('');
+  return h;
+}
+
+// --- Onglet Tâches ---
+function htmlTaches() {
+  var auj = fmt(new Date());
+  var L = chTaches.slice().sort(function(a, b) { return (a.fait ? 1 : 0) - (b.fait ? 1 : 0) || ((a.echeance || '9') < (b.echeance || '9') ? -1 : 1); });
+  return '<button class="btn btn-vert" onclick="editerTache()">+ Ajouter une tâche</button>' + (L.length ? L.map(function(t) {
+    var retard = !t.fait && t.echeance && t.echeance < auj;
+    return '<div class="tk' + (t.fait ? ' ok' : '') + '"><input type="checkbox" ' + (t.fait ? 'checked' : '') + ' onchange="cocherTache(\'' + t.id + '\',this.checked)" aria-label="Terminée">'
+      + '<div><b>' + escHtml(t.texte) + '</b><div class="ch-sous">' + [t.qui && escHtml(nomPers(t.qui)), t.echeance && '<span class="' + (retard ? 'retard' : '') + '">' + (retard ? 'En retard, ' : '') + fmtCourt(t.echeance) + '</span>'].filter(Boolean).join(' · ') + '</div></div>'
+      + '<button class="btn btn-sm" onclick="editerTache(\'' + t.id + '\')">Modifier</button></div>';
+  }).join('') : '<p class="ch-sous" style="margin-top:12px">Rien à faire pour l\'instant.</p>');
+}
+function enregistrerTache(t) {
+  var i = chTaches.findIndex(function(x) { return x.id === t.id; });
+  if (i >= 0) chTaches[i] = t; else chTaches.push(t);
+  executer({ cle: 'taches:' + t.id, methode: 'POST', chemin: 'taches', corps: [{ id: t.id, chantier_id: t.chantier_id, texte: t.texte, qui: t.qui || null, echeance: t.echeance || null, fait: !!t.fait }] });
+  dessinerContenuCh();
+}
+function cocherTache(id, fait) { var t = chTaches.find(function(x) { return x.id === id; }); if (t) enregistrerTache(Object.assign({}, t, { fait: fait })); }
+function tacheDepuisMessage(id) { var m = filMessages.find(function(x) { return x.id === id; }); editerTache(null, m ? (m.texte || (m.photo ? 'Voir la photo du ' + fmtCourt(fmt(new Date(m.cree_le))) : '')) : ''); }
+function editerTache(id, texte) {
+  var t = id ? chTaches.find(function(x) { return x.id === id; }) : { id: genId(), chantier_id: chCourant.id, texte: texte || '', qui: '', echeance: '', fait: false };
+  modalCh('<h3>' + (id ? 'Modifier la tâche' : 'Nouvelle tâche') + '</h3>'
+    + '<div class="fg"><label>À faire</label><input type="text" id="tkTexte" value="' + escAttr(t.texte) + '"></div>'
+    + '<div class="fr2"><div class="fg"><label>Pour</label><select id="tkQui"><option value="">Personne en particulier</option>' + personnelTrie().map(function(p) { return '<option value="' + p.id + '"' + (p.id === t.qui ? ' selected' : '') + '>' + escHtml(nomComplet(p)) + '</option>'; }).join('') + '</select></div>'
+    + '<div class="fg"><label>Pour le</label><input type="date" id="tkDate" value="' + escAttr(t.echeance || '') + '"></div></div>'
+    + '<div class="modal-actions">' + (id ? '<button class="btn btn-rouge" onclick="supprimerTache(\'' + id + '\')">Supprimer</button>' : '') + '<button class="btn" onclick="fermerModalCh()">Annuler</button><button class="btn btn-vert" id="tkOk">Enregistrer</button></div>');
+  document.getElementById('tkOk').onclick = function() {
+    var txt = document.getElementById('tkTexte').value.trim();
+    if (!txt) { showToast('Décrivez la tâche.'); return; }
+    enregistrerTache(Object.assign({}, t, { texte: txt, qui: document.getElementById('tkQui').value, echeance: document.getElementById('tkDate').value }));
+    fermerModalCh(); showToast('Tâche enregistrée.');
+  };
+  setTimeout(function() { document.getElementById('tkTexte').focus(); }, 100);
+}
+function supprimerTache(id) {
+  if (!confirm('Supprimer cette tâche ?')) return;
+  chTaches = chTaches.filter(function(x) { return x.id !== id; });
+  executer({ cle: 'taches:' + id, methode: 'DELETE', chemin: 'taches?id=eq.' + encodeURIComponent(id) });
+  fermerModalCh(); dessinerContenuCh();
+}
+
+// --- Onglet Rapports ---
+function htmlRapports() {
+  return '<div class="ch-boutons">' + Object.keys(MODELES_RAPPORT).map(function(k) { return '<button class="btn" onclick="nouveauRapport(\'' + k + '\')">' + MODELES_RAPPORT[k].n + '</button>'; }).join('') + '</div>'
+    + (chRapports.length ? chRapports.map(function(r) {
+      var m = MODELES_RAPPORT[r.type] || { n: 'Rapport' };
+      return '<button class="ch-rapport" onclick="voirRapport(\'' + r.id + '\')"><b>' + m.n + '</b><span class="ch-sous">' + fmtFr(r.date_rapport) + (r.auteur_nom ? ', par ' + escHtml(r.auteur_nom) : '') + (r.signature ? ', signé' : '') + '</span></button>';
+    }).join('') : '<p class="ch-sous" style="margin-top:12px">Choisissez un modèle ci-dessus pour créer le premier rapport.</p>');
+}
+function nouveauRapport(k) {
+  var m = MODELES_RAPPORT[k], P = filMessages.filter(function(x) { return x.photo && !x._envoi; }).slice(-12).reverse();
+  var cl = clientDe(chCourant.client_id);
+  modalCh('<h3>' + m.n + '</h3><div class="fg"><label>Date</label><input type="date" id="rpDate" value="' + fmt(new Date()) + '"></div>'
+    + m.f.map(function(f) { return '<div class="fg"><label>' + f[1] + '</label>' + (f[2] ? '<textarea rows="3" id="rp_' + f[0] + '"></textarea>' : '<input type="text" id="rp_' + f[0] + '">') + '</div>'; }).join('')
+    + (P.length ? '<div class="fg"><label>Photos à joindre</label><div class="gal">' + P.map(function(x) { return '<label class="gal-choix"><img src="' + urlSignee(x.photo) + '" alt="Photo du chantier"><input type="checkbox" class="rpPhoto" value="' + escAttr(x.photo) + '"></label>'; }).join('') + '</div></div>' : '')
+    + (m.s ? '<div class="fg"><label>Nom du signataire</label><input type="text" id="rpSigne" value="' + escAttr(cl ? nomClient(cl) : '') + '"></div><div class="fg"><label>Signature du client</label><canvas id="rpSig"></canvas><button class="btn btn-sm" style="margin-top:6px" onclick="initSignature()">Effacer la signature</button></div>' : '')
+    + '<div class="modal-actions"><button class="btn" onclick="fermerModalCh()">Annuler</button><button class="btn btn-vert" id="rpOk">Enregistrer</button></div>');
+  if (m.s) initSignature();
+  document.getElementById('rpOk').onclick = function() {
+    var v = {}, plein = false;
+    m.f.forEach(function(f) { v[f[0]] = document.getElementById('rp_' + f[0]).value.trim(); if (v[f[0]]) plein = true; });
+    if (!plein) { showToast('Remplissez au moins un champ.'); return; }
+    var r = { id: genId(), chantier_id: chCourant.id, type: k, date_rapport: document.getElementById('rpDate').value || fmt(new Date()), valeurs: v,
+      photos: Array.prototype.map.call(document.querySelectorAll('.rpPhoto:checked'), function(i) { return i.value; }),
+      signe: m.s ? document.getElementById('rpSigne').value.trim() : null, signature: m.s && sigEncre ? document.getElementById('rpSig').toDataURL('image/png') : null,
+      auteur_nom: monNomFil() || null };
+    executer({ cle: 'rapports:' + r.id, methode: 'POST', chemin: 'rapports', corps: [r] });
+    chRapports.unshift(Object.assign({ auteur: UID, auteur_nom: monNomFil() }, r));
+    if (navigator.onLine) insererMessage({ id: genId(), client_id: chCourant.client_id, chantier_id: chCourant.id, texte: m.n + ' ajouté dans les rapports', tag: 'Info', auteur_nom: monNomFil() || null }).then(function(x) { filMessages.push(x); }).catch(function() {});
+    fermerModalCh(); dessinerContenuCh(); showToast('Rapport enregistré.');
+  };
+}
+function initSignature() {
+  var c = document.getElementById('rpSig'), x = c.getContext('2d'), on = false;
+  c.width = 600; c.height = Math.round(600 * 150 / (c.clientWidth || 500));
+  x.clearRect(0, 0, c.width, c.height); x.lineWidth = 3; x.lineCap = 'round'; x.strokeStyle = '#2C2C2A'; sigEncre = false;
+  var P = function(e) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.onpointerdown = function(e) { on = true; c.setPointerCapture(e.pointerId); x.beginPath(); var p = P(e); x.moveTo(p[0], p[1]); };
+  c.onpointermove = function(e) { if (!on) return; var p = P(e); x.lineTo(p[0], p[1]); x.stroke(); sigEncre = true; };
+  c.onpointerup = c.onpointercancel = function() { on = false; };
+}
+function voirRapport(id) {
+  var r = chRapports.find(function(x) { return x.id === id; }), m = r && MODELES_RAPPORT[r.type];
+  if (!m) return;
+  signerPhotos(r.photos || []).then(function() {
+    modalCh('<h3>' + m.n + '</h3><p class="ch-sous">' + escHtml(chCourant.nom) + ', ' + fmtFr(r.date_rapport) + (r.auteur_nom ? ', par ' + escHtml(r.auteur_nom) : '') + '</p>'
+      + m.f.filter(function(f) { return r.valeurs && r.valeurs[f[0]]; }).map(function(f) { return '<h4 class="ch-h4">' + f[1] + '</h4><p style="white-space:pre-wrap;margin:2px 0 8px">' + escHtml(r.valeurs[f[0]]) + '</p>'; }).join('')
+      + ((r.photos || []).length ? '<div class="gal" style="margin-top:10px">' + r.photos.map(function(p) { return '<img src="' + urlSignee(p) + '" alt="Photo jointe">'; }).join('') + '</div>' : '')
+      + (/^data:image\/png;base64,[\w+/=]+$/.test(r.signature || '') ? '<p style="margin-top:10px">Signé par ' + escHtml(r.signe || 'le client') + '</p><img src="' + r.signature + '" alt="Signature" style="max-width:240px;background:#fff;border:1px solid var(--border);border-radius:6px">' : '')
+      + '<div class="modal-actions">' + (!estEmploye() || r.auteur === UID ? '<button class="btn btn-rouge" onclick="supprimerRapport(\'' + id + '\')">Supprimer</button>' : '') + '<button class="btn" onclick="fermerModalCh()">Fermer</button><button class="btn btn-vert" onclick="imprimerRapport(\'' + id + '\')">🖨️ PDF</button></div>');
+  });
+}
+function supprimerRapport(id) {
+  if (!confirm('Supprimer ce rapport ?')) return;
+  chRapports = chRapports.filter(function(x) { return x.id !== id; });
+  executer({ cle: 'rapports:' + id, methode: 'DELETE', chemin: 'rapports?id=eq.' + encodeURIComponent(id) });
+  fermerModalCh(); dessinerContenuCh();
+}
+function imprimerRapport(id) {
+  var r = chRapports.find(function(x) { return x.id === id; }), m = MODELES_RAPPORT[r.type], e = entreprise(), cl = clientDe(chCourant.client_id) || {}, x = escHtml;
+  var page = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + x(m.n + ' ' + chCourant.nom + ' ' + r.date_rapport) + '</title><style>'
+    + '@page{size:A4;margin:14mm}body{font-family:-apple-system,"Segoe UI",Arial,sans-serif;color:#2C2C2A;font-size:10.5pt;margin:0}'
+    + '.tete{border-bottom:2px solid #539d15;padding-bottom:8px;margin-bottom:14px}.tete b{font-size:14pt;color:#3B6D11}.tete div{font-size:9pt;color:#5F5E5A}'
+    + 'h1{font-size:18pt;color:#3B6D11;margin:0 0 6px}h2{font-size:11pt;color:#3B6D11;margin:14px 0 3px}p{margin:2px 0;white-space:pre-wrap}'
+    + '.ph{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.ph img{width:100%;border-radius:4px}.sig img{width:60mm;border:1px solid #ddd;border-radius:4px}</style></head><body>'
+    + '<div class="tete"><b>' + x(e.nom) + '</b><div>' + x([e.adresse, e.tel, e.email, e.siret && 'SIRET ' + e.siret].filter(Boolean).join(' · ')) + '</div></div>'
+    + '<h1>' + x(m.n) + '</h1><p>Chantier : ' + x(chCourant.nom) + (cl.nom ? ' — Client : ' + x(nomClient(cl)) : '') + '</p>' + (cl.adresse ? '<p>Adresse : ' + x(cl.adresse) + '</p>' : '')
+    + '<p>Date : ' + fmtFr(r.date_rapport) + (r.auteur_nom ? ' — Rédigé par : ' + x(r.auteur_nom) : '') + '</p>'
+    + m.f.filter(function(f) { return r.valeurs && r.valeurs[f[0]]; }).map(function(f) { return '<h2>' + f[1] + '</h2><p>' + x(r.valeurs[f[0]]) + '</p>'; }).join('')
+    + ((r.photos || []).length ? '<div class="ph">' + r.photos.map(function(p) { return '<img src="' + urlSignee(p) + '">'; }).join('') + '</div>' : '')
+    + (r.signature ? '<div class="sig"><h2>Signature : ' + x(r.signe || 'client') + '</h2><img src="' + r.signature + '"></div>' : '')
+    + '<script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script></body></html>';
+  var w = window.open('', '_blank');
+  if (!w) { showToast('Autorisez les fenêtres pour ce site afin d\'imprimer.'); return; }
+  w.document.open(); w.document.write(page); w.document.close();
+}
+
+// --- Onglet Dossier ---
+function htmlDossier() {
+  var c = chCourant, cl = clientDe(c.client_id) || {}, auj = fmt(new Date());
+  var tel = String(cl.tel || '').replace(/[^\d+]/g, '');
+  var cr = DB.interventions.filter(function(iv) { return iv.clientId === c.client_id && iv.date >= auj && iv.statut !== 'annule'; })
+    .sort(function(a, b) { return (a.date + a.heureDebut).localeCompare(b.date + b.heureDebut); }).slice(0, 8);
+  return '<dl class="ch-dl"><dt>Client</dt><dd>' + (cl.nom ? escHtml(nomClient(cl)) + (estEmploye() ? '' : ' <button class="btn btn-sm" onclick="afficherFiche(\'' + cl.id + '\')">Fiche</button>') : 'À compléter') + '</dd>'
+    + '<dt>Adresse</dt><dd>' + (cl.adresse ? escHtml(cl.adresse) + '<br><a target="_blank" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(cl.adresse) + '">Ouvrir dans Google Maps</a>' : 'À compléter') + '</dd>'
+    + (tel ? '<dt>Téléphone</dt><dd><a href="tel:' + tel + '">' + escHtml(cl.tel) + '</a></dd>' : '')
+    + '<dt>Type</dt><dd>' + escHtml(c.type) + '</dd><dt>Statut</dt><dd>' + escHtml(c.statut) + '</dd>'
+    + '<dt>Notes</dt><dd>' + escHtml(c.notes || 'Aucune') + '</dd>'
+    + '<dt>Planning</dt><dd>' + (cr.map(function(iv) { return fmtFr(iv.date) + ', ' + plage(iv) + (iv.taches && iv.taches.length ? ' — ' + escHtml(iv.taches.join(', ')) : ''); }).join('<br>') || 'Aucun créneau prévu') + '</dd></dl>'
+    + (estEmploye() ? '' : '<div class="ch-boutons"><button class="btn btn-vert" onclick="editerChantier(\'' + c.id + '\')">Modifier</button><button class="btn" onclick="planifierChantier()">📅 Planifier</button></div>');
+}
+function planifierChantier() {
+  var c = chCourant;
+  showPage('agenda');
+  ouvrirNouveauCreneau(fmt(new Date()), '8:00');
+  selClient(c.client_id);
+  document.getElementById('inputNote').value = 'Chantier : ' + c.nom;
+}
+
+// --- Créer / modifier un chantier (cogérants) ---
+function editerChantier(id, clientId) {
+  if (estEmploye()) return;
+  var c = id ? chantierDe(id) : { id: genId(), client_id: clientId || '', nom: '', type: TYPES_CH[0], statut: STATUTS_CH[0], notes: '' };
+  var clients = DB.clients.slice().sort(function(a, b) { return nomClient(a).localeCompare(nomClient(b), 'fr'); });
+  modalCh('<h3>' + (id ? 'Modifier le chantier' : 'Nouveau chantier') + '</h3>'
+    + '<div class="fg"><label>Client</label><div style="display:flex;gap:6px"><select id="chClient" style="flex:1"><option value="">— Choisir —</option>' + clients.map(function(x) { return '<option value="' + x.id + '"' + (x.id === c.client_id ? ' selected' : '') + '>' + escHtml(nomClient(x)) + '</option>'; }).join('') + '</select>'
+    + '<button class="btn btn-sm" onclick="nouveauClientPourFil()">+ Client</button></div></div>'
+    + '<div class="fg"><label>Nom du chantier</label><input type="text" id="chNom" placeholder="Ex : Breton, terrasse" value="' + escAttr(c.nom) + '"></div>'
+    + '<div class="fr2"><div class="fg"><label>Type de travaux</label><select id="chType">' + TYPES_CH.map(function(t) { return '<option' + (t === c.type ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>'
+    + '<div class="fg"><label>Statut</label><select id="chStatut">' + STATUTS_CH.map(function(t) { return '<option' + (t === c.statut ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div></div>'
+    + '<div class="fg"><label>Notes (accès, code, consignes)</label><textarea id="chNotes" rows="3">' + escHtml(c.notes || '') + '</textarea></div>'
+    + '<div class="modal-actions">' + (id ? '<button class="btn btn-rouge" onclick="supprimerChantier(\'' + id + '\')">Supprimer</button>' : '') + '<button class="btn" onclick="fermerModalCh()">Annuler</button><button class="btn btn-vert" id="chOk">Enregistrer</button></div>');
+  document.getElementById('chOk').onclick = function() {
+    var cid = document.getElementById('chClient').value, cl = clientDe(cid);
+    if (!cid) { showToast('Choisissez le client.'); return; }
+    var n = document.getElementById('chNom').value.trim() || (nomClient(cl) + ', ' + document.getElementById('chType').value.toLowerCase());
+    var row = { id: c.id, client_id: cid, nom: n, type: document.getElementById('chType').value, statut: document.getElementById('chStatut').value, notes: document.getElementById('chNotes').value.trim() };
+    var i = (DB.chantiers || []).findIndex(function(x) { return x.id === c.id; });
+    var complet = Object.assign({}, c, row, { cree_le: c.cree_le || new Date().toISOString() });
+    if (i >= 0) DB.chantiers[i] = complet; else DB.chantiers = (DB.chantiers || []).concat([complet]);
+    saveLocal();
+    executer({ cle: 'chantiers:' + c.id, methode: 'POST', chemin: 'chantiers', corps: [row] });
+    fermerModalCh();
+    if (id && chCourant && chCourant.id === id) { ouvrirChantier(id, true); } else if (!id) { setTimeout(function() { ouvrirChantier(c.id); }, 200); } else dessinerListeFils();
+    showToast(id ? 'Chantier mis à jour.' : 'Chantier créé !');
+  };
+}
+function supprimerChantier(id) {
+  if (!confirm('Supprimer ce chantier ? Son fil, ses tâches et ses rapports seront effacés.')) return;
+  DB.chantiers = (DB.chantiers || []).filter(function(x) { return x.id !== id; }); saveLocal();
+  executer({ cle: 'chantiers:' + id, methode: 'DELETE', chemin: 'chantiers?id=eq.' + encodeURIComponent(id) });
+  fermerModalCh(); showPage('fil'); showToast('Chantier supprimé.');
+}
+function nouveauClientPourFil() {
+  fermerModalCh();
+  filApresNouveauClient = true;
+  ouvrirModalClient();
+}
+// Fiche client : ses chantiers
+function chantiersClientHtml(c) {
+  var L = (DB.chantiers || []).filter(function(x) { return x.client_id === c.id; });
+  return '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span>Chantiers</span><button class="btn btn-sm btn-vert" onclick="showPage(\'fil\');editerChantier(null,\'' + c.id + '\')">+ Nouveau chantier</button></div>'
+    + (L.length ? L.map(function(x) { return '<div class="iv-item" onclick="ouvrirChantier(\'' + x.id + '\')"><div style="flex:1"><div style="font-weight:600">🏗️ ' + escHtml(x.nom) + ' <span class="badge ' + (x.statut === 'Terminé' ? 't' : 'p') + '">' + escHtml(x.statut) + '</span></div><div style="font-size:12px;color:var(--texte-s)">' + escHtml(x.type) + '</div></div></div>'; }).join('')
+      : '<div style="color:#5F5E5A;font-style:italic;font-size:13px;max-width:600px;margin:0 auto 16px;padding:0 10px">Aucun chantier.</div>');
+}
+
+// --- Fenêtre générique ---
+function modalCh(html) { document.getElementById('modalCh').innerHTML = html; document.getElementById('overlayCh').classList.add('open'); }
+function fermerModalCh() { document.getElementById('overlayCh').classList.remove('open'); }
+
+// --- Envois (texte, photos, PDF) ---
 function obtenirPosition() {
-  if (!document.getElementById('filGps').checked || !navigator.geolocation) return Promise.resolve(null);
+  var cb = document.getElementById('filGps');
+  if (!cb || !cb.checked || !navigator.geolocation) return Promise.resolve(null);
   return new Promise(function(res) {
     navigator.geolocation.getCurrentPosition(function(p) { res({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6) }); },
       function() { res(null); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
   });
 }
-// Photo réduite à 1600 px, en JPEG : environ 300 Ko au lieu de 4 Mo
 function compresserPhoto(file) {
-  var bmp = window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function() { return createImageBitmap(file); })
-    : Promise.reject();
+  var bmp = window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function() { return createImageBitmap(file); }) : Promise.reject();
   return bmp.then(function(b) {
-    var r = Math.min(1, 1600 / Math.max(b.width, b.height));
-    var cv = document.createElement('canvas');
+    var r = Math.min(1, 1600 / Math.max(b.width, b.height)), cv = document.createElement('canvas');
     cv.width = Math.round(b.width * r); cv.height = Math.round(b.height * r);
     cv.getContext('2d').drawImage(b, 0, 0, cv.width, cv.height);
-    return new Promise(function(res) { cv.toBlob(function(x) { res(x || file); }, 'image/jpeg', 0.72); });
+    return new Promise(function(res) { cv.toBlob(function(x) { res(x || file); }, 'image/jpeg', 0.75); });
   }).catch(function() { return file; });
 }
 function insererMessage(msg) {
@@ -2872,67 +3136,114 @@ function insererMessage(msg) {
 }
 function remplacerMessage(id, nouveau) {
   var i = filMessages.findIndex(function(m) { return m.id === id; });
-  if (i >= 0) filMessages[i] = nouveau; dessinerFil();
+  if (i >= 0) filMessages[i] = nouveau;
+  if (chOnglet === 'fil') dessinerContenuCh();
 }
 function envoyerTexteFil() {
   var zone = document.getElementById('filTexte'), texte = zone.value.trim();
-  if (!texte || !filClient) return;
+  if (!texte || !chCourant) return;
   if (!navigator.onLine) { showToast('Pas de réseau : message non envoyé.'); return; }
-  var nom = monNomFil(), id = genId();
-  zone.value = ''; zone.style.height = 'auto';
-  filMessages.push({ id: id, auteur: UID, auteur_nom: nom, cree_le: new Date().toISOString(), texte: texte, _envoi: true });
-  dessinerFil();
+  var nom = monNomFil(), id = genId(), tag = document.getElementById('filTag').value, c = chCourant;
+  zone.value = ''; zone.style.height = 'auto'; document.getElementById('filTag').value = 'Info';
+  filMessages.push({ id: id, auteur: UID, auteur_nom: nom, cree_le: new Date().toISOString(), texte: texte, tag: tag, _envoi: true });
+  dessinerContenuCh();
   obtenirPosition().then(function(pos) {
-    return insererMessage({ id: id, client_id: filClient.id, texte: texte, auteur_nom: nom, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null });
+    return insererMessage({ id: id, client_id: c.client_id, chantier_id: c.id, texte: texte, tag: tag, auteur_nom: nom || null, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null });
   }).then(function(m) { remplacerMessage(id, m); })
-    .catch(function() { filMessages = filMessages.filter(function(m) { return m.id !== id; }); dessinerFil(); zone.value = texte; showToast("Message non envoyé (réseau ?)."); });
+    .catch(function() { filMessages = filMessages.filter(function(m) { return m.id !== id; }); dessinerContenuCh(); zone.value = texte; showToast('Message non envoyé (réseau ?).'); });
 }
-function envoyerPhotosFil(input) {
-  var fichiers = Array.prototype.slice.call(input.files || []);
-  input.value = '';
-  if (!fichiers.length || !filClient) return;
+function envoyerFichiersCh(input) { var f = Array.prototype.slice.call(input.files || []); input.value = ''; envoyerListeCh(f); }
+function envoyerListeCh(fichiers) {
+  if (!fichiers.length || !chCourant) return;
   if (!navigator.onLine) { showToast('Pas de réseau : photos non envoyées.'); return; }
-  var zone = document.getElementById('filTexte'), legende = zone.value.trim();
+  var zone = document.getElementById('filTexte'), legende = zone.value.trim(), tag = document.getElementById('filTag').value;
   zone.value = '';
-  var nom = monNomFil(), client = filClient.id;
+  var nom = monNomFil(), c = chCourant, ok = 0;
   obtenirPosition().then(function(pos) {
     var suite = Promise.resolve();
     fichiers.forEach(function(f, k) {
       suite = suite.then(function() {
-        var id = genId(), chemin = client + '/' + id + '.jpg', texte = k === 0 ? legende : '';
-        showToast('Envoi de la photo ' + (k + 1) + '/' + fichiers.length + '…');
-        return compresserPhoto(f).then(function(blob) {
-          var apercu = URL.createObjectURL(blob);
-          filMessages.push({ id: id, auteur: UID, auteur_nom: nom, cree_le: new Date().toISOString(), photo: chemin, texte: texte, _envoi: true, _apercu: apercu });
-          dessinerFil();
+        var id = genId(), pdf = f.type === 'application/pdf', chemin = c.client_id + '/' + id + (pdf ? '.pdf' : '.jpg'), texte = k === 0 ? legende : '';
+        showToast('Envoi ' + (k + 1) + ' sur ' + fichiers.length + '…');
+        return (pdf ? Promise.resolve(f) : compresserPhoto(f)).then(function(blob) {
+          var apercu = pdf ? '' : URL.createObjectURL(blob);
+          filMessages.push({ id: id, auteur: UID, auteur_nom: nom, cree_le: new Date().toISOString(), photo: pdf ? null : chemin, doc: pdf ? chemin : null, doc_nom: pdf ? f.name : null, texte: texte, tag: tag, _envoi: true, _apercu: apercu });
+          if (chOnglet === 'fil') dessinerContenuCh();
           return fetch(DB.supabaseUrl + '/storage/v1/object/' + BUCKET_PHOTOS + '/' + chemin, {
-            method: 'POST', headers: { apikey: DB.supabaseKey, Authorization: 'Bearer ' + (JETON || DB.supabaseKey), 'Content-Type': 'image/jpeg' }, body: blob
-          }).then(function(r) { if (!r.ok) throw new Error('photo ' + r.status); urlsPhotos[chemin] = apercu; })
-            .then(function() { return insererMessage({ id: id, client_id: client, photo: chemin, texte: texte || null, auteur_nom: nom, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null }); })
-            .then(function(m) { remplacerMessage(id, m); })
-            .catch(function() { filMessages = filMessages.filter(function(m) { return m.id !== id; }); dessinerFil(); showToast('Photo ' + (k + 1) + ' non envoyée.'); });
+            method: 'POST', headers: { apikey: DB.supabaseKey, Authorization: 'Bearer ' + (JETON || DB.supabaseKey), 'Content-Type': pdf ? 'application/pdf' : 'image/jpeg' }, body: blob
+          }).then(function(r) { if (!r.ok) throw new Error('envoi ' + r.status); if (apercu) urlsPhotos[chemin] = apercu; })
+            .then(function() { return insererMessage({ id: id, client_id: c.client_id, chantier_id: c.id, photo: pdf ? null : chemin, doc: pdf ? chemin : null, doc_nom: pdf ? f.name : null, texte: texte || null, tag: tag, auteur_nom: nom || null, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null }); })
+            .then(function(m) { ok++; if (pdf) return signerPhotos([chemin]).then(function() { remplacerMessage(id, m); }); remplacerMessage(id, m); })
+            .catch(function() { filMessages = filMessages.filter(function(m) { return m.id !== id; }); if (chOnglet === 'fil') dessinerContenuCh(); showToast('Fichier ' + (k + 1) + ' non envoyé.'); });
         });
       });
     });
     return suite;
-  }).then(function() { showToast('Photos envoyées ✓'); });
+  }).then(function() { if (ok) showToast(ok > 1 ? ok + ' fichiers envoyés ✓' : 'Envoyé ✓'); document.getElementById('filTag').value = 'Info'; });
 }
 function supprimerMessageFil(id) {
   var m = filMessages.find(function(x) { return x.id === id; });
-  if (!m || !confirm('Supprimer ce message' + (m.photo ? ' et sa photo' : '') + ' ?')) return;
+  if (!m || !confirm('Supprimer ce message' + (m.photo ? ' et sa photo' : m.doc ? ' et son document' : '') + ' ?')) return;
   var h = { apikey: DB.supabaseKey, Authorization: 'Bearer ' + (JETON || DB.supabaseKey) };
   fetch(DB.supabaseUrl + '/rest/v1/fil?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: h })
     .then(function(r) {
       if (!r.ok) throw new Error();
-      if (m.photo) fetch(DB.supabaseUrl + '/storage/v1/object/' + BUCKET_PHOTOS + '/' + m.photo, { method: 'DELETE', headers: h });
-      filMessages = filMessages.filter(function(x) { return x.id !== id; }); dessinerFil(); showToast('Message supprimé.');
+      var f = m.photo || m.doc;
+      if (f) fetch(DB.supabaseUrl + '/storage/v1/object/' + BUCKET_PHOTOS + '/' + f, { method: 'DELETE', headers: h });
+      filMessages = filMessages.filter(function(x) { return x.id !== id; }); dessinerContenuCh(); showToast('Message supprimé.');
     }).catch(function() { showToast('Suppression impossible.'); });
 }
-// Le fil ouvert se met à jour tout seul toutes les 30 s
+
+// --- Appareil photo en rafale (façon Kraaft) ---
+var camFlux = null, camPhotos = [], camFace = 'environment';
+function camStop() { if (camFlux) camFlux.getTracks().forEach(function(t) { t.stop(); }); camFlux = null; }
+function camDessiner() {
+  document.getElementById('camBande').innerHTML = camPhotos.map(function(s, i) { return '<div><img src="' + s.url + '" alt="Photo ' + (i + 1) + '"><button onclick="camRetirer(' + i + ')" aria-label="Retirer">×</button></div>'; }).join('');
+  var n = camPhotos.length, b = document.getElementById('camEnvoyer');
+  document.getElementById('camNb').textContent = n + ' photo' + (n > 1 ? 's' : '');
+  b.disabled = !n; b.textContent = n ? 'Envoyer (' + n + ')' : 'Envoyer';
+  document.getElementById('camBande').scrollLeft = 1e6;
+}
+function camDemarrer() {
+  camStop();
+  return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: camFace }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }).then(function(s) {
+    camFlux = s;
+    var v = document.getElementById('camVideo'); v.srcObject = s;
+    var b = document.getElementById('camAnnuler'); b.textContent = 'Annuler'; delete b.dataset.ok;
+    document.getElementById('camera').style.display = 'flex';
+    v.play().catch(function() {});
+    camDessiner();
+  });
+}
+function ouvrirCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Appareil photo indisponible : utilisez 🖼️ pour choisir plusieurs photos.'); return; }
+  camDemarrer().catch(function() { camStop(); document.getElementById('camera').style.display = 'none'; showToast('Appareil photo refusé ou indisponible : utilisez 🖼️ pour choisir plusieurs photos.'); });
+}
+function camDeclencher() {
+  var v = document.getElementById('camVideo');
+  if (!v.videoWidth) return;
+  var k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  c.toBlob(function(b) { if (!b) return; camPhotos.push({ blob: b, url: URL.createObjectURL(b) }); camDessiner(); }, 'image/jpeg', 0.8);
+  var f = document.getElementById('camFlash'); f.style.opacity = 0.7; setTimeout(function() { f.style.opacity = 0; }, 120);
+}
+function camRetirer(i) { if (!camPhotos[i]) return; URL.revokeObjectURL(camPhotos[i].url); camPhotos.splice(i, 1); camDessiner(); }
+function camTourner() { camFace = camFace === 'environment' ? 'user' : 'environment'; camDemarrer().catch(function() { showToast('Impossible de changer de caméra.'); }); }
+function camQuitter() { camPhotos.forEach(function(s) { URL.revokeObjectURL(s.url); }); camPhotos = []; camStop(); document.getElementById('camera').style.display = 'none'; }
+function camAnnuler(b) { if (camPhotos.length && !b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Jeter les photos ?'; return; } camQuitter(); }
+function camEnvoyer() {
+  var L = camPhotos.map(function(s, i) { return new File([s.blob], 'photo-' + (i + 1) + '.jpg', { type: 'image/jpeg' }); });
+  camQuitter();
+  if (L.length) envoyerListeCh(L);
+}
+
+// Le chantier ouvert se met à jour tout seul toutes les 30 s
 setInterval(function() {
   var v = document.getElementById('vueFil');
-  if (filClient && v && v.style.display !== 'none' && document.getElementById('page-fil').classList.contains('active') && !document.hidden
-      && !filMessages.some(function(m) { return m._envoi; })) chargerFil();
+  if (chCourant && v && v.style.display !== 'none' && document.getElementById('page-fil').classList.contains('active') && !document.hidden
+      && !document.getElementById('overlayCh').classList.contains('open') && document.getElementById('camera').style.display !== 'flex'
+      && !filMessages.some(function(m) { return m._envoi; })) chargerChantier();
 }, 30000);
 
 // ══════════════════════════════════════
