@@ -355,7 +355,8 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .ld-des { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:7px; font-size:14px; font-weight:600; margin-bottom:6px; }
 .ld-sap { font-size:9px !important; text-transform:none !important; flex-direction:row !important; align-items:center; gap:4px !important; line-height:1.1; cursor:pointer; padding-bottom:8px; }
 .ld-sap input { width:18px !important; height:18px; accent-color:var(--vert); flex-shrink:0; }
-.ld-chiffres { display:grid; grid-template-columns: 1fr 1.1fr 1.3fr 1fr 1fr 1.3fr 28px; gap:6px; align-items:end; }
+.ld-majore { font-weight:700; color:var(--vert); }
+.ld-chiffres { display:grid; grid-template-columns: 0.9fr 1.1fr 1.2fr 0.9fr 1.2fr 1fr 0.9fr 1.3fr 28px; gap:6px; align-items:end; }
 .ld-chiffres label { font-size:10px; font-weight:600; color:var(--texte-s); text-transform:uppercase; display:flex; flex-direction:column; gap:2px; }
 .ld-chiffres input, .ld-chiffres select { width:100%; min-width:0; padding:7px 6px; border:1px solid var(--border); border-radius:7px; font-size:14px; background:white; }
 .ld-total { font-weight:700; text-align:right; padding-bottom:8px; font-size:13px; white-space:nowrap; }
@@ -426,7 +427,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .art-ligne { display:flex; gap:10px; align-items:center; justify-content:space-between; background:white; border:1px solid var(--border); border-radius:8px; padding:9px 11px; margin-bottom:6px; cursor:pointer; width:100%; }
 .art-ligne:active { background:var(--vert-c); }
 .art-nom { min-width:0; flex:1; } .art-nom b { display:block; font-size:13.5px; font-weight:600; overflow-wrap:anywhere; } .art-nom span { font-size:11.5px; color:var(--texte-s); }
-.art-prix { text-align:right; flex-shrink:0; } .art-prix span { display:block; font-size:11.5px; color:var(--texte-s); } .art-prix i { font-style:normal; color:var(--brun); }
+.art-prix { text-align:right; flex-shrink:0; } .art-prix span { display:block; font-size:11.5px; color:var(--texte-s); } .art-prix i, .art-prix em { font-style:normal; color:var(--brun); }
 .art-prix b { color:var(--vert); font-size:14px; }
 .art-apercu { background:var(--vert-c); border-radius:8px; padding:8px 10px; margin:-2px 0 12px; font-size:13px; } .art-apercu b { color:var(--vert); font-size:15px; } .art-apercu span { color:var(--texte-s); font-size:12px; }
 .repli summary { list-style:none; cursor:pointer; }
@@ -3399,12 +3400,15 @@ function dessinerEditeurDevis() {
   var connues = designationsConnues();
   var c = clientDe(d.client_id);
   var lignes = (d.lignes || []).map(function(l, i) {
+    if (l.prix_base == null || l.prix_base === '') { l.prix_base = l.prix_ht; if (l.maj == null) l.maj = ''; }
     return '<div class="ligne-devis">'
       + '<input class="ld-des" list="dlDesignations" placeholder="Désignation" value="' + escAttr(l.designation) + '" onchange="majLigne(' + i + ',\'designation\',this.value,true)">'
       + '<div class="ld-chiffres">'
       + '<label>Qté<input type="text" inputmode="decimal" value="' + escAttr(l.quantite) + '" oninput="majLigne(' + i + ',\'quantite\',this.value)"></label>'
       + '<label>Unité<select onchange="majLigne(' + i + ',\'unite\',this.value)">' + UNITES.map(function(u) { return '<option' + (u === l.unite ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></label>'
-      + '<label>PU HT<input type="text" inputmode="decimal" value="' + escAttr(l.prix_ht) + '" oninput="majLigne(' + i + ',\'prix_ht\',this.value)"></label>'
+      + '<label>PU HT<input type="text" inputmode="decimal" value="' + escAttr(l.prix_base) + '" oninput="majLigne(' + i + ',\'prix_base\',this.value)"></label>'
+      + '<label title="Majoration — non imprimée sur le devis">Maj. %<input type="text" inputmode="decimal" placeholder="0" value="' + escAttr(l.maj) + '" oninput="majLigne(' + i + ',\'maj\',this.value)"></label>'
+      + '<label title="Prix imprimé sur le devis">PU majoré<input type="text" inputmode="decimal" class="ld-majore" id="ldPrix' + i + '" value="' + escAttr(l.prix_ht) + '" oninput="majLigne(' + i + ',\'prix_ht\',this.value)"></label>'
       + '<label>TVA<select onchange="majLigne(' + i + ',\'tva\',this.value)"><option value="20"' + (String(l.tva) !== '10' ? ' selected' : '') + '>20 %</option><option value="10"' + (String(l.tva) === '10' ? ' selected' : '') + '>10 %</option></select></label>'
       + '<label class="ld-sap" title="Petits travaux de jardinage : crédit d\'impôt 50 %"><input type="checkbox"' + (l.sap ? ' checked' : '') + ' onchange="majLigne(' + i + ',\'sap\',this.checked)">Crédit<br>d\'impôt</label>'
       + '<div class="ld-total" id="ldTotal' + i + '">' + euros(nombre(l.quantite) * nombre(l.prix_ht)) + '</div>'
@@ -3453,13 +3457,25 @@ function majTotauxDevis() {
 function majLigne(i, champ, val, redessiner) {
   var l = devisCourant.lignes[i];
   l[champ] = val;
+  if (champ === 'prix_base' || champ === 'maj') {
+    // prix imprimé = prix HT + majoration
+    l.prix_ht = Math.round(nombre(l.prix_base) * (1 + nombre(l.maj) / 100) * 100) / 100;
+    var pe = document.getElementById('ldPrix' + i); if (pe) pe.value = l.prix_ht;
+  } else if (champ === 'prix_ht') {
+    // prix majoré tapé à la main : on recalcule le pourcentage
+    if (nombre(l.prix_base)) l.maj = Math.round((nombre(val) / nombre(l.prix_base) - 1) * 10000) / 100;
+    else { l.prix_base = val; l.maj = ''; }
+    var lab = document.getElementById('ldPrix' + i);
+    var row = lab && lab.closest('.ld-chiffres');
+    if (row) { var ins = row.querySelectorAll('input'); ins[1].value = l.prix_base; ins[2].value = l.maj; }
+  }
   if (champ === 'designation') {
     // une désignation déjà utilisée reprend son unité, son prix et sa TVA
     var art = articleParDesignation(val);
-    if (art) { l.unite = art.unite; l.prix_ht = prixMajore(art); l.tva = art.tva; l.sap = !!art.sap; l.ref = art.ref || undefined; }
+    if (art) { l.unite = art.unite; l.prix_base = nombre(art.prix_base); l.maj = majArticle(art); l.prix_ht = prixMajore(art); l.tva = art.tva; l.sap = !!art.sap; l.ref = art.ref || undefined; }
     else {
       var connue = designationsConnues()[val];
-      if (connue && !nombre(l.prix_ht)) { l.unite = connue.unite; l.prix_ht = connue.prix_ht; l.tva = connue.tva; l.sap = !!connue.sap; }
+      if (connue && !nombre(l.prix_ht)) { l.unite = connue.unite; l.prix_ht = connue.prix_ht; l.prix_base = connue.prix_base != null ? connue.prix_base : connue.prix_ht; l.maj = connue.maj != null ? connue.maj : ''; l.tva = connue.tva; l.sap = !!connue.sap; }
     }
     if (redessiner) { dessinerEditeurDevis(); return; }
   }
@@ -3467,7 +3483,7 @@ function majLigne(i, champ, val, redessiner) {
   if (tot) tot.textContent = euros(nombre(l.quantite) * nombre(l.prix_ht));
   majTotauxDevis();
 }
-function ajouterLigne() { devisCourant.lignes.push({ designation: '', quantite: 1, unite: 'u', prix_ht: '', tva: 20, sap: false }); dessinerEditeurDevis(); }
+function ajouterLigne() { devisCourant.lignes.push({ designation: '', quantite: 1, unite: 'u', prix_ht: '', prix_base: '', maj: '', tva: 20, sap: false }); dessinerEditeurDevis(); }
 function supprimerLigne(i) { devisCourant.lignes.splice(i, 1); dessinerEditeurDevis(); }
 function basculerAccepte(oui) {
   devisCourant.statut = oui ? 'accepte' : 'envoye';
@@ -3478,7 +3494,7 @@ function changerStatutDevis(st) { devisCourant.statut = st; enregistrerDevis(tru
 function ligneSupabase(d) {
   return { id: d.id, numero: d.numero || null, client_id: d.client_id, date_devis: d.date_devis, validite_jours: d.validite_jours,
     objet: d.objet || '', lignes: (d.lignes || []).filter(function(l) { return (l.designation || '').trim() || nombre(l.prix_ht); })
-      .map(function(l) { return { ref: l.ref || undefined, designation: (l.designation || '').trim(), quantite: nombre(l.quantite), unite: l.unite || 'u', prix_ht: nombre(l.prix_ht), tva: nombre(l.tva) || 20, sap: !!l.sap }; }),
+      .map(function(l) { return { ref: l.ref || undefined, designation: (l.designation || '').trim(), quantite: nombre(l.quantite), unite: l.unite || 'u', prix_ht: nombre(l.prix_ht), prix_base: nombre(l.prix_base != null && l.prix_base !== '' ? l.prix_base : l.prix_ht), maj: nombre(l.maj), tva: nombre(l.tva) || 20, sap: !!l.sap }; }),
     conditions: d.conditions || '', heures_prevues: d.heures_prevues || null, statut: d.statut, accepte_le: d.accepte_le, notes: d.notes || '' };
 }
 function enregistrerDevis(rester) {
@@ -3760,7 +3776,7 @@ function dessinerChoixArticles() {
   var q = (document.getElementById('chxArt').value || '').toLowerCase().trim();
   var L = articlesTries().filter(function(a) { return !q || ((a.ref || '') + ' ' + a.designation).toLowerCase().indexOf(q) >= 0; });
   document.getElementById('chxListe').innerHTML = L.length ? L.map(function(a) {
-    return '<button class="art-ligne" style="text-align:left;font:inherit;color:inherit" onclick="ajouterArticleAuDevis(\'' + a.id + '\')"><div class="art-nom"><b>' + escHtml(a.designation) + '</b><span>' + escHtml(a.unite) + ' · TVA ' + a.tva + ' %</span></div><div class="art-prix"><b>' + euros(prixMajore(a)) + ' HT</b></div></button>';
+    return '<button class="art-ligne" style="text-align:left;font:inherit;color:inherit" onclick="ajouterArticleAuDevis(\'' + a.id + '\')"><div class="art-nom"><b>' + escHtml(a.designation) + '</b><span>' + escHtml(a.unite) + ' · TVA ' + a.tva + ' %</span></div><div class="art-prix"><span>' + euros(nombre(a.prix_base)) + ' <em>+' + String(majArticle(a)).replace('.', ',') + ' %</em></span><b>' + euros(prixMajore(a)) + ' HT</b></div></button>';
   }).join('') : '<p class="ch-sous">Aucun article. Ajoutez-les dans Paramètres → Articles des devis.</p>';
 }
 function ajouterArticleAuDevis(id) {
@@ -3768,7 +3784,7 @@ function ajouterArticleAuDevis(id) {
   if (!a || !devisCourant) return;
   var lignes = devisCourant.lignes, derniere = lignes[lignes.length - 1];
   if (derniere && !String(derniere.designation || '').trim() && !nombre(derniere.prix_ht)) lignes.pop(); // remplace la ligne vide
-  lignes.push({ ref: a.ref || undefined, designation: a.designation, quantite: 1, unite: a.unite, prix_ht: prixMajore(a), tva: a.tva, sap: !!a.sap });
+  lignes.push({ ref: a.ref || undefined, designation: a.designation, quantite: 1, unite: a.unite, prix_base: nombre(a.prix_base), maj: majArticle(a), prix_ht: prixMajore(a), tva: a.tva, sap: !!a.sap });
   dessinerEditeurDevis();
   showToast('Ajouté : ' + a.designation);
 }
