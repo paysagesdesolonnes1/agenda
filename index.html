@@ -334,6 +334,22 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .chip-eq:disabled { cursor:default; }
 .tag-absent { background:var(--brun-c) !important; color:var(--brun) !important; }
 .tag-absent button { color:var(--brun) !important; }
+.fil-tete { display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:20; background:var(--bg); padding:8px 4px; border-bottom:1px solid var(--border); max-width:700px; margin:0 auto; }
+.fil-messages { max-width:700px; margin:0 auto; padding:10px 4px 6px; display:flex; flex-direction:column; gap:8px; min-height:50vh; }
+.fil-jour { align-self:center; font-size:11px; font-weight:600; color:var(--texte-s); background:var(--gris-c); border-radius:12px; padding:3px 10px; margin:6px 0; }
+.msg { align-self:flex-start; max-width:80%; background:white; border:1px solid var(--border); border-radius:12px 12px 12px 4px; padding:6px 8px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+.msg.moi { align-self:flex-end; background:var(--vert-c); border-color:#cfe3b5; border-radius:12px 12px 4px 12px; }
+.msg.envoi { opacity:.6; }
+.msg-tete { font-size:11px; font-weight:700; color:var(--vert); margin-bottom:3px; display:flex; align-items:center; gap:4px; }
+.msg-suppr { margin-left:auto; background:none; border:none; cursor:pointer; font-size:12px; opacity:.5; padding:0 2px; }
+.msg img { display:block; width:100%; max-width:320px; border-radius:8px; cursor:zoom-in; margin:2px 0; }
+.msg-photo-vide { width:220px; height:140px; border-radius:8px; background:var(--gris-c); display:flex; align-items:center; justify-content:center; color:var(--texte-s); }
+.msg-texte { font-size:14px; line-height:1.35; overflow-wrap:anywhere; }
+.msg-gps { display:inline-block; margin-top:3px; font-size:11px; color:var(--texte-s); text-decoration:none; }
+.fil-saisie { position:sticky; bottom:0; display:flex; gap:6px; align-items:flex-end; background:var(--bg); padding:8px 4px 4px; max-width:700px; margin:0 auto; border-top:1px solid var(--border); }
+.fil-saisie textarea { flex:1; min-width:0; resize:none; padding:9px 10px; border:1px solid var(--border); border-radius:18px; font-size:14px; max-height:120px; }
+.fil-saisie .btn { border-radius:50%; width:40px; height:40px; padding:0; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+.fil-gps { display:block; max-width:700px; margin:0 auto 6px; padding:0 8px; font-size:11px; color:var(--texte-s); }
 #loginScreen .err { color: #A32D2D; font-size: 13px; display: none; }
   
 </style>
@@ -358,6 +374,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   <div class="nav-logo">🌿 Paysages des Olonnes</div>
   <div class="nav-tabs">
     <div class="nav-tab active" data-page="agenda" onclick="showPage('agenda')">Agenda</div>
+    <div class="nav-tab" data-page="fil" onclick="showPage('fil')">Chantiers</div>
     <div class="nav-tab reserve-cogerant" data-page="clients" onclick="showPage('clients')">Répertoire</div>
     <div class="nav-tab reserve-cogerant" data-page="equipe" onclick="showPage('equipe')">Équipe</div>
     <div class="nav-tab reserve-employe" data-page="moi" onclick="showPage('moi')">Mon calendrier</div>
@@ -420,6 +437,14 @@ body.mode-employe .reserve-cogerant { display:none !important; }
     <div id="listeClients"></div>
   </div>
   <div id="vueFiche" style="display:none"></div>
+</div>
+
+<div class="page" id="page-fil">
+  <div id="vueListeFils">
+    <div class="toolbar"><input type="text" class="search-input" id="rechercheFil" placeholder="🔍 Chercher un client…" oninput="dessinerListeFils()" style="max-width:320px"></div>
+    <div id="listeFils" class="alpha-section"></div>
+  </div>
+  <div id="vueFil" style="display:none"></div>
 </div>
 
 <div class="page" id="page-equipe">
@@ -548,6 +573,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
     <div class="modal-actions">
       <button class="btn" onclick="fermerModalC()">Annuler</button>
       <button class="btn btn-rouge" id="btnSuppC" style="display:none" onclick="supprimerCreneau()">Supprimer</button>
+      <button class="btn" id="btnFilC" style="display:none" onclick="var id=clientSel&&clientSel.id;fermerModalC();if(id)ouvrirFil(id)">💬 Fil</button>
       <button class="btn" id="btnDupliquerC" style="background: var(--gris-c);" onclick="dupliquerCreneau()">Dupliquer</button>
       <button class="btn btn-vert" id="btnEnregC" onclick="sauvegarderCreneau()">Enregistrer</button>
     </div>
@@ -721,6 +747,10 @@ body.mode-employe .reserve-cogerant { display:none !important; }
       <button class="btn btn-vert" onclick="sauvegarderPeriode()">Enregistrer</button>
     </div>
   </div>
+</div>
+
+<div class="overlay" id="overlayPhoto" onclick="this.classList.remove('open')">
+  <img id="photoGrande" alt="" style="max-width:100%;max-height:92vh;border-radius:8px">
 </div>
 
 <div class="toast" id="toast"></div>
@@ -942,6 +972,7 @@ function showPage(id, noHistory) {
   if(id==='clients'){ document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
   if(id==='agenda'){renderAgenda();}
   if(id==='params'){renderParams();}
+  if(id==='fil'){ afficherListeFils(); }
   if(id==='equipe'){ document.getElementById('vueFichePersonne').style.display='none'; document.getElementById('vueEquipe').style.display='block'; afficherEquipe(); }
 }
 
@@ -951,6 +982,7 @@ history.replaceState({ page: 'agenda' }, '');
 window.addEventListener('popstate', function(e) {
   var state = e.state;
   if (!state) { showPage('agenda'); return; }
+  if (state.page === 'filClient') { ouvrirFil(state.clientId, true); return; }
   if (state.page === 'personne') { afficherFichePersonne(state.personneId, true); return; }
   if (state.page === 'fiche') { afficherFiche(state.clientId, true); }
   else if (state.page === 'clients') { document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
@@ -1534,7 +1566,7 @@ function afficherFiche(id, noHistory) {
   }).join('') : '<div style="color:#5F5E5A; font-style:italic; font-size:13px; max-width:600px; margin:0 auto; padding:0 10px;">Aucune intervention.</div>';
 
   fiche.innerHTML='<button class="back-btn" onclick="retourClients()">← Retour aux clients</button>'
-    +'<div class="fiche-header" style="max-width:600px; margin:0 auto 16px auto;"><div class="fiche-init">'+init+'</div><div style="flex:1"><div style="display:flex; align-items:center; gap:12px;"><div style="font-size:18px;font-weight:600">'+c.nom+(c.prenom?' '+c.prenom:'')+'</div><button class="btn btn-sm" onclick="ouvrirModalClient(\''+c.id+'\')">Modifier</button></div><div style="font-size:13px;color:#5F5E5A;margin-top:2px;">'+[c.tel,c.email].filter(Boolean).join(' · ')+'</div>' 
+    +'<div class="fiche-header" style="max-width:600px; margin:0 auto 16px auto;"><div class="fiche-init">'+init+'</div><div style="flex:1"><div style="display:flex; align-items:center; gap:12px;"><div style="font-size:18px;font-weight:600">'+c.nom+(c.prenom?' '+c.prenom:'')+'</div><button class="btn btn-sm" onclick="ouvrirModalClient(\''+c.id+'\')">Modifier</button><button class="btn btn-sm" onclick="ouvrirFil(\''+c.id+'\')">💬 Fil</button></div><div style="font-size:13px;color:#5F5E5A;margin-top:2px;">'+[c.tel,c.email].filter(Boolean).join(' · ')+'</div>' 
     + (c.adresse ? '<div style="margin-top:10px;"><div style="font-size:13px; color:var(--texte); margin-bottom:6px; font-weight:500;">📍 ' + c.adresse + '</div><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.adresse) + '" target="_blank" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; background:white; color:var(--texte-s); border:1px solid var(--border); border-radius:4px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; text-decoration:none; box-shadow:0 1px 2px rgba(0,0,0,0.05);">🗺️ Ouvrir la carte</a></div>' : '') 
     + (c.notes?'<div style="font-size:12px;color:#5F5E5A;font-style:italic;margin-top:2px">'+c.notes+'</div>':'')+'</div></div>'
     + statsGlobalHtml + devisHtml + ivHtml;
@@ -2580,6 +2612,234 @@ function supprimerPeriode() {
 }
 
 // ══════════════════════════════════════
+//  FIL CLIENT (façon Kraaft) : photos, position, notes
+// ══════════════════════════════════════
+var BUCKET_PHOTOS = 'photos-chantiers';
+var filClient = null, filMessages = [], urlsPhotos = {};
+function escHtml(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function heureMin(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function lireRest(chemin) {
+  return fetch(DB.supabaseUrl + '/rest/v1/' + chemin, { headers: sbHeaders() }).then(function(r) {
+    if (!r.ok) throw new Error(String(r.status)); return r.json();
+  });
+}
+// Nom affiché pour les cogérants (les employés : leur prénom est mis par Supabase)
+function monNomFil() {
+  if (estEmploye()) return monNom();
+  var n = localStorage.getItem('pdo_nom_fil');
+  if (!n) { n = (prompt('Votre prénom, affiché sur vos messages :') || '').trim(); if (n) localStorage.setItem('pdo_nom_fil', n); }
+  return n || '';
+}
+
+// --- Liste des fils ---
+var resumeFils = {};
+function clientsAccessiblesFil() {
+  if (!estEmploye()) return DB.clients.slice();
+  var ids = {};
+  DB.interventions.forEach(function(iv) { if (iv.clientId) ids[iv.clientId] = true; });
+  return DB.clients.filter(function(c) { return ids[c.id]; });
+}
+function afficherListeFils() {
+  document.getElementById('vueFil').style.display = 'none';
+  document.getElementById('vueListeFils').style.display = 'block';
+  dessinerListeFils();
+  lireRest('fil?select=client_id,cree_le,texte,photo,auteur_nom&order=cree_le.desc&limit=2000').then(function(rows) {
+    resumeFils = {};
+    rows.forEach(function(m) {
+      var r = resumeFils[m.client_id] || (resumeFils[m.client_id] = { dernier: m, nb: 0, photos: 0 });
+      r.nb++; if (m.photo) r.photos++;
+    });
+    dessinerListeFils();
+  }).catch(function() { /* hors réseau : on garde l'ancien résumé */ });
+}
+function dessinerListeFils() {
+  var q = (document.getElementById('rechercheFil').value || '').toLowerCase().trim();
+  var clients = clientsAccessiblesFil().filter(function(c) {
+    var t = ((c.nom || '') + ' ' + (c.prenom || '') + ' ' + (c.adresse || '')).toLowerCase();
+    return !q || t.indexOf(q) >= 0;
+  });
+  // Sans recherche, les cogérants ne voient que les clients qui ont déjà un fil
+  if (!q && !estEmploye()) clients = clients.filter(function(c) { return resumeFils[c.id]; });
+  clients.sort(function(a, b) {
+    var da = resumeFils[a.id] ? resumeFils[a.id].dernier.cree_le : '', db = resumeFils[b.id] ? resumeFils[b.id].dernier.cree_le : '';
+    return db.localeCompare(da) || (a.nom || '').localeCompare(b.nom || '', 'fr');
+  });
+  var el = document.getElementById('listeFils');
+  if (!clients.length) {
+    el.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:20px">' + (q ? 'Aucun client trouvé.' : (estEmploye() ? 'Aucun client pour l\'instant.' : 'Aucun fil pour l\'instant. Cherchez un client pour en démarrer un.')) + '</p>';
+    return;
+  }
+  el.innerHTML = '<div class="clients-list">' + clients.map(function(c) {
+    var r = resumeFils[c.id], d = r ? new Date(r.dernier.cree_le) : null;
+    var apercu = r ? escHtml(r.dernier.auteur_nom || '') + ' : ' + (r.dernier.photo ? '📷 Photo' + (r.dernier.texte ? ' — ' : '') : '') + escHtml((r.dernier.texte || '').slice(0, 60)) : '<i>Pas encore de message</i>';
+    var init = (((c.nom || '')[0] || '') + ((c.prenom || '')[0] || '')).toUpperCase();
+    return '<div class="client-card" onclick="ouvrirFil(\'' + c.id + '\')"><div class="initiales">' + init + '</div><div class="client-info"><div class="client-nom">' + escHtml(c.nom + (c.prenom ? ' ' + c.prenom : '')) + '</div><div class="client-meta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + apercu + '</div></div>'
+      + (r ? '<div style="text-align:right;font-size:11px;color:var(--texte-s);flex-shrink:0">' + (fmt(d) === fmt(new Date()) ? heureMin(d) : fmtCourt(fmt(d))) + '<br>📷 ' + r.photos + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+
+// --- Un fil ---
+function ouvrirFil(clientId, noHistory) {
+  var c = DB.clients.find(function(x) { return x.id === clientId; });
+  if (!c) { showToast('Client introuvable.'); return; }
+  if (!noHistory) pushState({ page: 'filClient', clientId: clientId });
+  showPage('fil', true);
+  filClient = c;
+  document.getElementById('vueListeFils').style.display = 'none';
+  var v = document.getElementById('vueFil');
+  v.style.display = 'block';
+  v.innerHTML = '<div class="fil-tete"><button class="back-btn" style="margin:0" onclick="history.back()">←</button><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">' + escHtml(c.nom + (c.prenom ? ' ' + c.prenom : '')) + '</div>'
+    + (c.adresse ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.adresse) + '" target="_blank" style="font-size:12px;color:var(--texte-s);text-decoration:none">📍 ' + escHtml(c.adresse) + '</a>' : '') + '</div>'
+    + (estEmploye() ? '' : '<button class="btn btn-sm" onclick="afficherFiche(\'' + c.id + '\')">Fiche</button>') + '</div>'
+    + '<div id="filMessages" class="fil-messages"><div class="loading">Chargement…</div></div>'
+    + '<div class="fil-saisie"><label class="btn fil-btn-photo" title="Ajouter des photos">📷<input type="file" accept="image/*" multiple style="display:none" onchange="envoyerPhotosFil(this)"></label>'
+    + '<textarea id="filTexte" rows="1" placeholder="Écrire une note…" oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,120)+\'px\'"></textarea>'
+    + '<button class="btn btn-vert" onclick="envoyerTexteFil()">➤</button></div>'
+    + '<label class="fil-gps"><input type="checkbox" id="filGps" checked> 📍 Joindre ma position</label>';
+  chargerFil();
+}
+function chargerFil() {
+  if (!filClient) return Promise.resolve();
+  var id = filClient.id;
+  return lireRest('fil?client_id=eq.' + encodeURIComponent(id) + '&select=*&order=cree_le.asc').then(function(rows) {
+    if (!filClient || filClient.id !== id) return;
+    filMessages = rows;
+    return signerPhotos(rows.filter(function(m) { return m.photo; }).map(function(m) { return m.photo; })).then(dessinerFil);
+  }).catch(function() {
+    var el = document.getElementById('filMessages');
+    if (el && !filMessages.length) el.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:20px">Pas de réseau : le fil s\'affichera au retour de la connexion.</p>';
+  });
+}
+// Les photos sont privées : on demande des liens temporaires (1 h)
+function signerPhotos(chemins) {
+  var manquants = chemins.filter(function(p) { return !urlsPhotos[p]; });
+  if (!manquants.length) return Promise.resolve();
+  return fetch(DB.supabaseUrl + '/storage/v1/object/sign/' + BUCKET_PHOTOS, { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ expiresIn: 3600, paths: manquants }) })
+    .then(function(r) { return r.ok ? r.json() : []; })
+    .then(function(liste) { (liste || []).forEach(function(x) { if (x.signedURL) urlsPhotos[x.path] = DB.supabaseUrl + '/storage/v1' + x.signedURL; }); })
+    .catch(function() {});
+}
+function dessinerFil() {
+  var el = document.getElementById('filMessages');
+  if (!el) return;
+  if (!filMessages.length) { el.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:30px 10px">Aucun message. Ajoutez une photo 📷 ou une note.</p>'; return; }
+  var jourPrec = '', html = '';
+  filMessages.forEach(function(m) {
+    var d = new Date(m.cree_le), jour = fmt(d);
+    if (jour !== jourPrec) { html += '<div class="fil-jour">' + (jour === fmt(new Date()) ? "Aujourd'hui" : fmtFr(jour)) + '</div>'; jourPrec = jour; }
+    var moi = m.auteur && m.auteur === UID;
+    var peutSuppr = !estEmploye() || moi;
+    html += '<div class="msg' + (moi ? ' moi' : '') + (m._envoi ? ' envoi' : '') + '">'
+      + '<div class="msg-tete">' + escHtml(m.auteur_nom || '') + ' · ' + heureMin(d) + (peutSuppr && !m._envoi ? ' <button class="msg-suppr" title="Supprimer" onclick="supprimerMessageFil(\'' + m.id + '\')">🗑</button>' : '') + '</div>'
+      + (m.photo ? (urlsPhotos[m.photo] || m._apercu ? '<img src="' + (m._apercu || urlsPhotos[m.photo]) + '" loading="lazy" onclick="voirPhoto(this.src)">' : '<div class="msg-photo-vide">📷 Photo</div>') : '')
+      + (m.texte ? '<div class="msg-texte">' + escHtml(m.texte).replace(/\n/g, '<br>') + '</div>' : '')
+      + (m.lat ? '<a class="msg-gps" href="https://www.google.com/maps/search/?api=1&query=' + m.lat + ',' + m.lng + '" target="_blank">📍 Position</a>' : '')
+      + (m._envoi ? '<div class="msg-gps">Envoi…</div>' : '')
+      + '</div>';
+  });
+  el.innerHTML = html;
+  descendreFil();
+}
+function descendreFil() {
+  setTimeout(function() {
+    var pg = document.getElementById('page-fil');
+    pg.scrollTop = pg.scrollHeight;
+    window.scrollTo(0, document.body.scrollHeight);
+  }, 30);
+}
+function voirPhoto(src) { document.getElementById('photoGrande').src = src; document.getElementById('overlayPhoto').classList.add('open'); }
+
+// Position du téléphone (si autorisée), sinon rien
+function obtenirPosition() {
+  if (!document.getElementById('filGps').checked || !navigator.geolocation) return Promise.resolve(null);
+  return new Promise(function(res) {
+    navigator.geolocation.getCurrentPosition(function(p) { res({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6) }); },
+      function() { res(null); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  });
+}
+// Photo réduite à 1600 px, en JPEG : environ 300 Ko au lieu de 4 Mo
+function compresserPhoto(file) {
+  var bmp = window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function() { return createImageBitmap(file); })
+    : Promise.reject();
+  return bmp.then(function(b) {
+    var r = Math.min(1, 1600 / Math.max(b.width, b.height));
+    var cv = document.createElement('canvas');
+    cv.width = Math.round(b.width * r); cv.height = Math.round(b.height * r);
+    cv.getContext('2d').drawImage(b, 0, 0, cv.width, cv.height);
+    return new Promise(function(res) { cv.toBlob(function(x) { res(x || file); }, 'image/jpeg', 0.72); });
+  }).catch(function() { return file; });
+}
+function insererMessage(msg) {
+  return fetch(DB.supabaseUrl + '/rest/v1/fil', { method: 'POST', headers: Object.assign(sbHeaders(), { Prefer: 'return=representation' }), body: JSON.stringify([msg]) })
+    .then(function(r) { return r.ok ? r.json() : r.text().then(function(t) { throw new Error(t); }); })
+    .then(function(rows) { return rows[0]; });
+}
+function remplacerMessage(id, nouveau) {
+  var i = filMessages.findIndex(function(m) { return m.id === id; });
+  if (i >= 0) filMessages[i] = nouveau; dessinerFil();
+}
+function envoyerTexteFil() {
+  var zone = document.getElementById('filTexte'), texte = zone.value.trim();
+  if (!texte || !filClient) return;
+  if (!navigator.onLine) { showToast('Pas de réseau : message non envoyé.'); return; }
+  var nom = monNomFil(), id = genId();
+  zone.value = ''; zone.style.height = 'auto';
+  filMessages.push({ id: id, auteur: UID, auteur_nom: nom, cree_le: new Date().toISOString(), texte: texte, _envoi: true });
+  dessinerFil();
+  obtenirPosition().then(function(pos) {
+    return insererMessage({ id: id, client_id: filClient.id, texte: texte, auteur_nom: nom, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null });
+  }).then(function(m) { remplacerMessage(id, m); })
+    .catch(function() { filMessages = filMessages.filter(function(m) { return m.id !== id; }); dessinerFil(); zone.value = texte; showToast("Message non envoyé (réseau ?)."); });
+}
+function envoyerPhotosFil(input) {
+  var fichiers = Array.prototype.slice.call(input.files || []);
+  input.value = '';
+  if (!fichiers.length || !filClient) return;
+  if (!navigator.onLine) { showToast('Pas de réseau : photos non envoyées.'); return; }
+  var zone = document.getElementById('filTexte'), legende = zone.value.trim();
+  zone.value = '';
+  var nom = monNomFil(), client = filClient.id;
+  obtenirPosition().then(function(pos) {
+    var suite = Promise.resolve();
+    fichiers.forEach(function(f, k) {
+      suite = suite.then(function() {
+        var id = genId(), chemin = client + '/' + id + '.jpg', texte = k === 0 ? legende : '';
+        showToast('Envoi de la photo ' + (k + 1) + '/' + fichiers.length + '…');
+        return compresserPhoto(f).then(function(blob) {
+          var apercu = URL.createObjectURL(blob);
+          filMessages.push({ id: id, auteur: UID, auteur_nom: nom, cree_le: new Date().toISOString(), photo: chemin, texte: texte, _envoi: true, _apercu: apercu });
+          dessinerFil();
+          return fetch(DB.supabaseUrl + '/storage/v1/object/' + BUCKET_PHOTOS + '/' + chemin, {
+            method: 'POST', headers: { apikey: DB.supabaseKey, Authorization: 'Bearer ' + (JETON || DB.supabaseKey), 'Content-Type': 'image/jpeg' }, body: blob
+          }).then(function(r) { if (!r.ok) throw new Error('photo ' + r.status); urlsPhotos[chemin] = apercu; })
+            .then(function() { return insererMessage({ id: id, client_id: client, photo: chemin, texte: texte || null, auteur_nom: nom, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null }); })
+            .then(function(m) { remplacerMessage(id, m); })
+            .catch(function() { filMessages = filMessages.filter(function(m) { return m.id !== id; }); dessinerFil(); showToast('Photo ' + (k + 1) + ' non envoyée.'); });
+        });
+      });
+    });
+    return suite;
+  }).then(function() { showToast('Photos envoyées ✓'); });
+}
+function supprimerMessageFil(id) {
+  var m = filMessages.find(function(x) { return x.id === id; });
+  if (!m || !confirm('Supprimer ce message' + (m.photo ? ' et sa photo' : '') + ' ?')) return;
+  var h = { apikey: DB.supabaseKey, Authorization: 'Bearer ' + (JETON || DB.supabaseKey) };
+  fetch(DB.supabaseUrl + '/rest/v1/fil?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: h })
+    .then(function(r) {
+      if (!r.ok) throw new Error();
+      if (m.photo) fetch(DB.supabaseUrl + '/storage/v1/object/' + BUCKET_PHOTOS + '/' + m.photo, { method: 'DELETE', headers: h });
+      filMessages = filMessages.filter(function(x) { return x.id !== id; }); dessinerFil(); showToast('Message supprimé.');
+    }).catch(function() { showToast('Suppression impossible.'); });
+}
+// Le fil ouvert se met à jour tout seul toutes les 30 s
+setInterval(function() {
+  var v = document.getElementById('vueFil');
+  if (filClient && v && v.style.display !== 'none' && document.getElementById('page-fil').classList.contains('active') && !document.hidden
+      && !filMessages.some(function(m) { return m._envoi; })) chargerFil();
+}, 30000);
+
+// ══════════════════════════════════════
 //  NOTES & CONTRATS
 // ══════════════════════════════════════
 function ouvrirNotes() { document.getElementById('notesContenu').value = estEmploye() ? (DB.notes_perso || '') : (DB.notes_globales || ''); document.getElementById('overlayNotes').classList.add('open'); }
@@ -2677,6 +2937,7 @@ function fermerListeDevis() { document.getElementById('overlayListeDevis').class
 //  INIT
 // ══════════════════════════════════════
 function majBoutonMapsCreneau() {
+  document.getElementById('btnFilC').style.display = clientSel ? '' : 'none';
   var addr = document.getElementById('inputLieu').value.trim();
   var container = document.getElementById('btnMapsCreneauContainer');
   if (addr) {
