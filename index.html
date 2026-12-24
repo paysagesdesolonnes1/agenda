@@ -274,11 +274,11 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
   .nav-tabs { width: 100%; justify-content: space-between; }
   .nav-tab { flex: 1; text-align: center; padding: 10px 2px; font-size: 13px; }
   html, body { overflow: hidden !important; height: 100% !important; position: fixed; width: 100%; }
-  .page { height: calc(100vh - 85px); overflow-y: auto !important; -webkit-overflow-scrolling: touch; padding: 10px 8px; display: none; }
+  .page { height: calc(100vh - 85px); overflow-y: auto !important; padding: 10px 8px; display: none; }
   .page.active { display: block; }
   #page-agenda.active { display: flex; flex-direction: column; padding: 0 !important; }
   #page-agenda .toolbar { margin-bottom: 5px !important; padding-bottom: 5px !important; }
-  #agendaJour { flex: 1; overflow-y: auto !important; -webkit-overflow-scrolling: touch; padding-bottom: 40px; display: flex; flex-direction: column; }
+  #agendaJour { flex: 1; overflow-y: auto !important; padding-bottom: 40px; display: flex; flex-direction: column; }
   .m-grid-day-header { position: sticky; top: 0; z-index: 40; }
   .barre-mobile-extra { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 }
@@ -383,11 +383,12 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .ch-carte-droite { font-size:11px; color:var(--texte-s); text-align:right; flex-shrink:0; }
 .ch-vide { text-align:center; padding:40px 20px; color:var(--texte-s); } .ch-vide h3 { color:var(--texte); font-size:16px; margin-bottom:6px; }
 #vueFil { max-width:760px; margin:0 auto; }
-.ch-tete { display:flex; align-items:center; gap:10px; padding:4px 0 8px; position:sticky; top:0; z-index:20; background:var(--bg); }
+.ch-collant { position:sticky; top:48px; z-index:20; background:var(--bg); }
+.ch-tete { display:flex; align-items:center; gap:10px; padding:4px 0 8px; background:var(--bg); }
 .ch-tete h2 { font-size:17px; overflow-wrap:anywhere; } .ch-sous { font-size:12px; color:var(--texte-s); }
 .ch-statut { border:0; border-radius:20px; background:var(--vert-c); color:var(--vert); font-weight:600; font-size:12px; padding:8px 12px; cursor:pointer; }
 .ch-statut:disabled { cursor:default; }
-.ch-onglets { display:flex; overflow-x:auto; border-bottom:1px solid var(--border); scrollbar-width:none; position:sticky; top:52px; z-index:19; background:var(--bg); }
+.ch-onglets { display:flex; overflow-x:auto; border-bottom:1px solid var(--border); scrollbar-width:none; background:var(--bg); }
 .ch-onglets::-webkit-scrollbar { display:none; }
 .ch-onglets button { flex:none; border:0; background:none; padding:10px 12px; font-size:14px; font-weight:600; color:var(--texte-s); border-bottom:3px solid transparent; cursor:pointer; }
 .ch-onglets button.on { color:var(--vert); border-bottom-color:var(--vert); }
@@ -455,7 +456,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   nav.menu-ouvert .nav-tabs { display:flex !important; }
   .nav-tab { flex:none !important; text-align:left !important; padding:14px 20px !important; font-size:16px !important; opacity:1 !important; color:var(--texte) !important; border-bottom:1px solid var(--border) !important; border-left:4px solid transparent; }
   .nav-tab.active { color:var(--vert) !important; background:var(--vert-c); border-left-color:var(--vert); font-weight:700; }
-  .page { height:calc(100vh - 56px) !important; }
+  .page { height:calc(100vh - 56px) !important; height:calc(100dvh - 56px) !important; }
   #page-agenda .toolbar h2 { flex:0 1 auto !important; order:-2 !important; margin:0 !important; font-size:14px !important; white-space:nowrap !important; text-align:left !important; width:auto !important; }
   #page-agenda .toolbar .search-agenda { order:-1 !important; flex:1 1 0 !important; min-width:0 !important; width:auto !important; max-width:none !important; height:32px; font-size:13px !important; margin:0 !important; }
   #page-agenda .toolbar .saut-mobile { display:block; order:-1 !important; flex:0 0 100% !important; height:0; }
@@ -465,6 +466,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   #page-agenda.bandeau-replie .toolbar { padding:6px 4px !important; margin-bottom:2px !important; }
   #page-agenda.bandeau-replie .toolbar h2 { flex:1 1 100% !important; text-align:center !important; }
   #page-agenda.bandeau-replie .toolbar h2::after { content:' ▾'; }
+  .ch-collant { top:-10px; margin:-10px -8px 0; padding:10px 8px 0; box-shadow:0 2px 4px rgba(0,0,0,.05); }
   .sync-bar { top:auto !important; bottom:14px; left:50% !important; transform:translateX(-50%); padding:5px 14px !important; font-size:12px !important; }
 }
 @media (max-width: 380px) { #page-agenda .toolbar { gap:5px !important; } #page-agenda .toolbar .btn { padding-left:9px !important; padding-right:9px !important; } }
@@ -1133,6 +1135,12 @@ function showToast(msg) { var t=document.getElementById('toast'); t.textContent=
 // ══════════════════════════════════════
 //  NAVIGATION
 // ══════════════════════════════════════
+// Sur téléphone, la fenêtre ne doit jamais rester décalée (sinon les boutons ne répondent plus sous iOS)
+function remettreFenetre() { if (window.matchMedia('(max-width: 640px)').matches && (window.scrollY || window.pageYOffset)) window.scrollTo(0, 0); }
+document.addEventListener('focusout', function() { setTimeout(remettreFenetre, 60); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', function() { setTimeout(remettreFenetre, 60); });
+window.addEventListener('scroll', function() { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) remettreFenetre(); });
+document.addEventListener('visibilitychange', function() { if (!document.hidden) remettreFenetre(); });
 function basculerBandeau() {
   if (!window.matchMedia('(max-width: 640px)').matches) return;
   var p = document.getElementById('page-agenda'), r = !p.classList.contains('bandeau-replie');
@@ -2695,7 +2703,7 @@ function changerAnneeScolaire(d) { anneeScolaire += d; afficherFichePersonneSans
 function afficherFichePersonneSansSauter() {
   var pg = document.getElementById('page-equipe'), st = pg.scrollTop, wy = window.scrollY;
   afficherFichePersonne(personneCourante.id, true);
-  pg.scrollTop = st; window.scrollTo(0, wy);
+  pg.scrollTop = st; if (window.matchMedia('(max-width: 640px)').matches) remettreFenetre(); else window.scrollTo(0, wy);
 }
 function basculerSemaineEcole(lun) {
   var p = personneCourante;
@@ -2914,9 +2922,9 @@ function ouvrirChantier(id, noHistory) {
   var v = document.getElementById('vueFil');
   v.style.display = 'block';
   var cl = clientDe(c.client_id);
-  v.innerHTML = '<div class="ch-tete"><button class="btn" onclick="history.back()">Retour</button><div style="flex:1;min-width:0"><h2>' + escHtml(c.nom) + '</h2><div class="ch-sous">' + escHtml(c.type) + (cl ? ' · ' + escHtml(nomClient(cl)) : '') + '</div></div>'
+  v.innerHTML = '<div class="ch-collant"><div class="ch-tete"><button class="btn" onclick="history.back()">Retour</button><div style="flex:1;min-width:0"><h2>' + escHtml(c.nom) + '</h2><div class="ch-sous">' + escHtml(c.type) + (cl ? ' · ' + escHtml(nomClient(cl)) : '') + '</div></div>'
     + '<button class="ch-statut" ' + (estEmploye() ? 'disabled' : 'onclick="editerChantier(\'' + c.id + '\')"') + '>' + escHtml(c.statut) + '</button></div>'
-    + '<div class="ch-onglets" id="chOnglets"></div>'
+    + '<div class="ch-onglets" id="chOnglets"></div></div>'
     + '<div id="chContenu" class="ch-contenu"><div class="loading">Chargement…</div></div>'
     + '<div id="chSaisie"><div class="fil-saisie">'
     + '<button class="btn btn-vert" title="Prendre des photos" onclick="ouvrirCamera()">📷</button>'
@@ -2988,7 +2996,7 @@ function htmlFil() {
   return html;
 }
 function descendreFil() {
-  setTimeout(function() { var pg = document.getElementById('page-fil'); pg.scrollTop = pg.scrollHeight; window.scrollTo(0, document.body.scrollHeight); }, 40);
+  setTimeout(function() { var pg = document.getElementById('page-fil'); pg.scrollTop = pg.scrollHeight; remettreFenetre(); }, 40);
 }
 function voirPhoto(src) { document.getElementById('photoGrande').src = src; document.getElementById('overlayPhoto').classList.add('open'); }
 
