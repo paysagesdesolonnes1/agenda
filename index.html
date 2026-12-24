@@ -1593,16 +1593,21 @@ function renderTaches(){
   document.getElementById('tachesSelectList').innerHTML = tachesCreneau.map(function(t,i){
     var h = heuresTachesCreneau[t];
     return '<span class="tache-tag">'+t
-      + (plusieurs ? '<select class="tache-h" title="Heures sur place pour cette tâche (facultatif)" onchange="noterHeureTache('+i+',this)">'+optionsHeuresTache(h)+'</select>' : '')
+      + (plusieurs ? '<select class="tache-h" title="Heures sur place pour cette tâche (facultatif)" onchange="noterHeureTache('+i+',this)">'+optionsHeuresTache(h, t)+'</select>' : '')
       + '<button onclick="retirerTache('+i+')">×</button></span>';
   }).join('') + (plusieurs ? '<div class="tache-h-aide">Facultatif : heures sur place par tâche, de 15 en 15 min. Les tâches sur « auto » se partagent le reste.</div>' : '');
 }
 document.addEventListener('change', function(e) { if (e.target && (e.target.id === 'inputHDeb' || e.target.id === 'inputHFin')) setTimeout(renderTaches, 0); });
 // Roulette de 15 min en 15 min, jusqu'à la durée du créneau (10 h si inconnue)
-function optionsHeuresTache(h) {
-  var d = 0, a = document.getElementById('inputHDeb'), b = document.getElementById('inputHFin');
-  if (a && b && a.value && b.value) d = duree(a.value, b.value);
-  var max = Math.max(d || 10, h || 0), html = '<option value="">auto</option>';
+function dureeSaisieCreneau() {
+  var a = document.getElementById('inputHDeb'), b = document.getElementById('inputHFin');
+  return a && b && a.value && b.value && b.value > a.value ? duree(a.value, b.value) : 0;
+}
+function optionsHeuresTache(h, tache) {
+  // on ne peut pas dépasser la durée du créneau moins les heures déjà données aux autres tâches
+  var d = dureeSaisieCreneau() || 10;
+  var autres = tachesCreneau.reduce(function(s, x) { return x !== tache && heuresTachesCreneau[x] > 0 ? s + heuresTachesCreneau[x] : s; }, 0);
+  var max = Math.max(0, d - autres), html = '<option value="">auto</option>';
   for (var q = 0.25; q <= max + 1e-9; q += 0.25) html += '<option value="' + q + '"' + (h > 0 && Math.abs(h - q) < 1e-6 ? ' selected' : '') + '>' + fmtHeuresCourt(q) + '</option>';
   if (h > 0 && Math.abs(h * 4 - Math.round(h * 4)) > 1e-6) html += '<option value="' + h + '" selected>' + fmtHeuresCourt(h) + '</option>';
   return html;
@@ -1610,6 +1615,7 @@ function optionsHeuresTache(h) {
 function noterHeureTache(i, el) {
   var t = tachesCreneau[i], h = lireHeures(el.value);
   if (h > 0) heuresTachesCreneau[t] = Math.round(h * 100) / 100; else delete heuresTachesCreneau[t];
+  renderTaches(); // met à jour le maximum des autres roulettes
 }
 function peuplerTagPredefs(){ var s = document.getElementById('selectTachePredef'); if (s) { var tachesTriees = DB.tachesPredef.slice().sort(function(a, b) { return a.localeCompare(b); }); s.innerHTML = '<option value="">— Choisir une tâche —</option>' + tachesTriees.map(function(t){ return '<option value="'+t+'">'+t+'</option>'; }).join(''); } }
 function ajouterTacheDepuisSelect() { var s = document.getElementById('selectTachePredef'); var t = s.value; if (t && !tachesCreneau.includes(t)) { tachesCreneau.push(t); renderTaches(); s.value = ''; } }
@@ -1672,6 +1678,8 @@ function sauvegarderCreneau(statutForce, enchainer){
   iv.clientId=clientSel?clientSel.id:null;
   iv.nomLibre=clientSel?null:clientV;
   iv.taches=[...tachesCreneau];
+  var totTaches = tachesCreneau.length > 1 ? tachesCreneau.reduce(function(s, t) { return s + (heuresTachesCreneau[t] > 0 ? heuresTachesCreneau[t] : 0); }, 0) : 0;
+  if (totTaches > duree(hDeb, hFin) + 1e-6) { showToast('Les heures des tâches (' + fmtHeuresCourt(totTaches) + ') dépassent la durée du créneau (' + fmtHeuresCourt(duree(hDeb, hFin)) + ').'); return; }
   iv.heuresTaches={};
   if (tachesCreneau.length > 1) tachesCreneau.forEach(function(t){ if (heuresTachesCreneau[t] > 0) iv.heuresTaches[t] = heuresTachesCreneau[t]; });
   iv.date=date; iv.heureDebut=hDeb; iv.heureFin=hFin;
