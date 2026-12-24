@@ -159,7 +159,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .ac-list { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border); border-radius: 7px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); z-index: 30; max-height: 160px; overflow-y: auto; margin-top: 2px; }
 .ac-item { padding: 9px 12px; cursor: pointer; font-size: 14px; }
 .ac-item:active, .ac-item.sel { background: var(--vert-c); color: var(--vert); }
-.tache-tag input.tache-h { width:52px !important; min-width:0 !important; flex:none !important; height:22px !important; border:1px solid var(--vert-m) !important; border-radius:10px !important; padding:0 5px !important; font-size:12px !important; text-align:center; background:white; color:var(--texte); margin-left:2px; }
+.tache-tag .tache-h { width:62px !important; text-align-last:center; -webkit-appearance:none; appearance:none; min-width:0 !important; flex:none !important; height:22px !important; border:1px solid var(--vert-m) !important; border-radius:10px !important; padding:0 5px !important; font-size:12px !important; text-align:center; background:white; color:var(--texte); margin-left:2px; }
 .tache-h-aide { flex-basis:100%; font-size:11px; color:var(--texte-s); margin:4px 2px 0; }
 .tache-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--vert-c); color: var(--vert); border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 500; margin: 2px; }
 .tache-tag button { background: none; border: none; cursor: pointer; color: var(--vert); font-size: 14px; padding: 0; line-height: 1; }
@@ -1593,13 +1593,23 @@ function renderTaches(){
   document.getElementById('tachesSelectList').innerHTML = tachesCreneau.map(function(t,i){
     var h = heuresTachesCreneau[t];
     return '<span class="tache-tag">'+t
-      + (plusieurs ? '<input class="tache-h" inputmode="decimal" placeholder="h" title="Heures sur place pour cette tâche (facultatif)" value="'+(h>0?fmtHeuresCourt(h):'')+'" onchange="noterHeureTache('+i+',this)">' : '')
+      + (plusieurs ? '<select class="tache-h" title="Heures sur place pour cette tâche (facultatif)" onchange="noterHeureTache('+i+',this)">'+optionsHeuresTache(h)+'</select>' : '')
       + '<button onclick="retirerTache('+i+')">×</button></span>';
-  }).join('') + (plusieurs ? '<div class="tache-h-aide">Facultatif : heures sur place par tâche (ex. 1 ou 1h30). Les tâches sans heure se partagent le reste.</div>' : '');
+  }).join('') + (plusieurs ? '<div class="tache-h-aide">Facultatif : heures sur place par tâche, de 15 en 15 min. Les tâches sur « auto » se partagent le reste.</div>' : '');
+}
+document.addEventListener('change', function(e) { if (e.target && (e.target.id === 'inputHDeb' || e.target.id === 'inputHFin')) setTimeout(renderTaches, 0); });
+// Roulette de 15 min en 15 min, jusqu'à la durée du créneau (10 h si inconnue)
+function optionsHeuresTache(h) {
+  var d = 0, a = document.getElementById('inputHDeb'), b = document.getElementById('inputHFin');
+  if (a && b && a.value && b.value) d = duree(a.value, b.value);
+  var max = Math.max(d || 10, h || 0), html = '<option value="">auto</option>';
+  for (var q = 0.25; q <= max + 1e-9; q += 0.25) html += '<option value="' + q + '"' + (h > 0 && Math.abs(h - q) < 1e-6 ? ' selected' : '') + '>' + fmtHeuresCourt(q) + '</option>';
+  if (h > 0 && Math.abs(h * 4 - Math.round(h * 4)) > 1e-6) html += '<option value="' + h + '" selected>' + fmtHeuresCourt(h) + '</option>';
+  return html;
 }
 function noterHeureTache(i, el) {
   var t = tachesCreneau[i], h = lireHeures(el.value);
-  if (h > 0) { heuresTachesCreneau[t] = Math.round(h * 100) / 100; el.value = fmtHeuresCourt(h); } else { delete heuresTachesCreneau[t]; el.value = ''; }
+  if (h > 0) heuresTachesCreneau[t] = Math.round(h * 100) / 100; else delete heuresTachesCreneau[t];
 }
 function peuplerTagPredefs(){ var s = document.getElementById('selectTachePredef'); if (s) { var tachesTriees = DB.tachesPredef.slice().sort(function(a, b) { return a.localeCompare(b); }); s.innerHTML = '<option value="">— Choisir une tâche —</option>' + tachesTriees.map(function(t){ return '<option value="'+t+'">'+t+'</option>'; }).join(''); } }
 function ajouterTacheDepuisSelect() { var s = document.getElementById('selectTachePredef'); var t = s.value; if (t && !tachesCreneau.includes(t)) { tachesCreneau.push(t); renderTaches(); s.value = ''; } }
