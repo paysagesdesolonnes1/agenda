@@ -440,6 +440,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   
 
 .nav-burger, .nav-titre { display:none; }
+.saut-mobile { display:none; }
 @media (max-width: 640px) {
   nav { flex-wrap:nowrap !important; height:54px; padding:0 6px 0 4px !important; justify-content:flex-start !important; }
   .nav-burger { display:flex; flex-direction:column; justify-content:center; gap:5px; width:44px; height:44px; padding:0 10px; background:none; border:none; cursor:pointer; flex-shrink:0; }
@@ -455,8 +456,18 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   .nav-tab { flex:none !important; text-align:left !important; padding:14px 20px !important; font-size:16px !important; opacity:1 !important; color:var(--texte) !important; border-bottom:1px solid var(--border) !important; border-left:4px solid transparent; }
   .nav-tab.active { color:var(--vert) !important; background:var(--vert-c); border-left-color:var(--vert); font-weight:700; }
   .page { height:calc(100vh - 56px) !important; }
+  #page-agenda .toolbar h2 { flex:0 1 auto !important; order:-2 !important; margin:0 !important; font-size:14px !important; white-space:nowrap !important; text-align:left !important; width:auto !important; }
+  #page-agenda .toolbar .search-agenda { order:-1 !important; flex:1 1 0 !important; min-width:0 !important; width:auto !important; max-width:none !important; height:32px; font-size:13px !important; margin:0 !important; }
+  #page-agenda .toolbar .saut-mobile { display:block; order:-1 !important; flex:0 0 100% !important; height:0; }
+  #page-agenda .toolbar h2 { cursor:pointer; }
+  #page-agenda .toolbar h2::after { content:' ▴'; color:var(--vert); }
+  #page-agenda.bandeau-replie .toolbar > *:not(h2) { display:none !important; }
+  #page-agenda.bandeau-replie .toolbar { padding:6px 4px !important; margin-bottom:2px !important; }
+  #page-agenda.bandeau-replie .toolbar h2 { flex:1 1 100% !important; text-align:center !important; }
+  #page-agenda.bandeau-replie .toolbar h2::after { content:' ▾'; }
   .sync-bar { top:auto !important; bottom:14px; left:50% !important; transform:translateX(-50%); padding:5px 14px !important; font-size:12px !important; }
 }
+@media (max-width: 380px) { #page-agenda .toolbar { gap:5px !important; } #page-agenda .toolbar .btn { padding-left:9px !important; padding-right:9px !important; } }
 </style>
 </head>
 <body>
@@ -516,11 +527,12 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   </div>
 </div>
 
-<h2 id="titreAgenda" style="width:100%;text-align:center"></h2>
+<h2 id="titreAgenda" style="width:100%;text-align:center" onclick="basculerBandeau()"></h2>
 <button class="btn btn-orange reserve-cogerant" id="btnAProgrammer" style="display:none" onclick="showPage('devis');document.getElementById('filtreDevis').value='aprogrammer';afficherListeDevis()">📋 À programmer</button>
 
 <button class="btn" onclick="ouvrirNotes()" style="white-space:nowrap">📝 Notes</button>
 <input type="text" class="search-input search-agenda" placeholder="🔍 Rechercher un client..." oninput="filtrerAgenda(this.value)">
+<div class="saut-mobile"></div>
 </div> <div id="bandeauEquipe" class="bandeau-equipe"></div> <div id="agendaSearchResults" style="display:none; padding: 14px 0;"></div>
 
 <div class="agenda-grid">
@@ -1121,6 +1133,13 @@ function showToast(msg) { var t=document.getElementById('toast'); t.textContent=
 // ══════════════════════════════════════
 //  NAVIGATION
 // ══════════════════════════════════════
+function basculerBandeau() {
+  if (!window.matchMedia('(max-width: 640px)').matches) return;
+  var p = document.getElementById('page-agenda'), r = !p.classList.contains('bandeau-replie');
+  p.classList.toggle('bandeau-replie', r);
+  try { localStorage.setItem('pdo_bandeau_replie', r ? '1' : ''); } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', function() { try { if (localStorage.getItem('pdo_bandeau_replie')) document.getElementById('page-agenda').classList.add('bandeau-replie'); } catch (e) {} });
 function basculerMenu(e) { if (e) e.stopPropagation(); document.getElementById('navPrincipal').classList.toggle('menu-ouvert'); }
 function fermerMenu() { var n = document.getElementById('navPrincipal'); if (n) n.classList.remove('menu-ouvert'); }
 document.addEventListener('click', function(e) { var n = document.getElementById('navPrincipal'); if (n && n.classList.contains('menu-ouvert') && !n.contains(e.target)) fermerMenu(); });
