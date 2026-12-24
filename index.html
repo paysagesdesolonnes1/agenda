@@ -159,6 +159,8 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .ac-list { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border); border-radius: 7px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); z-index: 30; max-height: 160px; overflow-y: auto; margin-top: 2px; }
 .ac-item { padding: 9px 12px; cursor: pointer; font-size: 14px; }
 .ac-item:active, .ac-item.sel { background: var(--vert-c); color: var(--vert); }
+.tache-tag input.tache-h { width:52px !important; min-width:0 !important; flex:none !important; height:22px !important; border:1px solid var(--vert-m) !important; border-radius:10px !important; padding:0 5px !important; font-size:12px !important; text-align:center; background:white; color:var(--texte); margin-left:2px; }
+.tache-h-aide { flex-basis:100%; font-size:11px; color:var(--texte-s); margin:4px 2px 0; }
 .tache-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--vert-c); color: var(--vert); border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 500; margin: 2px; }
 .tache-tag button { background: none; border: none; cursor: pointer; color: var(--vert); font-size: 14px; padding: 0; line-height: 1; }
 .tag-pre { display: inline-block; background: var(--gris-c); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; font-size: 12px; cursor: pointer; margin: 2px; }
@@ -612,6 +614,15 @@ body.mode-employe .reserve-cogerant { display:none !important; }
       <button class="btn" onclick="testerConnexion()">Tester</button>
     </div>
   </div>
+  <div class="param-s reserve-cogerant">
+    <details class="repli">
+      <summary><h3>Calcul des heures</h3></summary>
+      <div style="margin-top:10px;font-size:13px;color:var(--texte-s);line-height:1.5">Heures réelles = durée sur place × personnes présentes (cochées sur le créneau, sauf celles à l'école, en congé ou en arrêt ce jour-là). Heures à 2 = heures réelles ÷ 2.</div>
+      <div class="fg" style="margin-top:10px;max-width:320px"><label>Une heure d'apprenti compte pour</label>
+        <div style="display:flex;gap:6px;align-items:center"><input type="text" inputmode="decimal" id="paramCoefApprenti" placeholder="1" style="max-width:90px"><span>heure</span><button class="btn btn-vert btn-sm" onclick="sauverCoefApprenti()">Enregistrer</button></div>
+        <div style="font-size:12px;color:var(--texte-s);margin-top:4px">1 = comme un ouvrier. 0,7 = une heure d'apprenti vaut 0,7 h.</div></div>
+    </details>
+  </div>
   <div class="param-s">
     <details class="repli">
       <summary><h3>Tâches prédéfinies <span id="nbTaches" class="repli-nb"></span></h3></summary>
@@ -864,6 +875,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
         <option value="gerant">Cogérant</option>
       </select>
     </div>
+    <div class="fg"><label>Heures par semaine (contrat)</label><input type="text" inputmode="decimal" id="persHebdo" placeholder="ex. 35" style="max-width:120px"></div>
     <div class="fg"><label>Notes</label><textarea id="persNotes" rows="2" placeholder="CFA, rythme d'alternance, téléphone..."></textarea></div>
     <div class="modal-actions">
       <button class="btn" onclick="fermerModalPersonne()">Annuler</button>
@@ -1064,6 +1076,7 @@ var creneauCourant = null;
 var clientCourant = null;
 var clientSel = null;
 var tachesCreneau = [];
+var heuresTachesCreneau = {}; // heures sur place notées à la volée par tâche
 var devisCourantIndex = -1;
 var filtreAlpha = '';
 
@@ -1102,14 +1115,56 @@ function hm(h) { if (!h) return ''; if (h.indexOf('T') >= 0) h = h.split('T')[1]
 function plage(iv) { return hm(iv.heureDebut) + (iv.heureFin ? '–' + hm(iv.heureFin) : ''); }
 function escAttr(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;'); }
 // ══ HEURES À 2 : durée × nombre de personnes ÷ 2 (créneaux annulés exclus) ══
+// Coefficient d'un apprenti (Paramètres → Calcul des heures), 1 par défaut
+function coefApprenti() { var c = parseFloat(String(DB.coefApprenti || '').replace(',', '.')); return c > 0 ? c : 1; }
+function poidsPersonne(pe) { return pe && pe.role === 'apprenti' ? coefApprenti() : 1; }
+// Personnes réellement présentes : cochées sur le créneau et pas absentes (école, congé, arrêt) ce jour-là
+function presentsCreneau(iv) {
+  var res = { presents: [], absents: [] };
+  equipeDe(iv).forEach(function(id) {
+    var pe = DB.personnel.find(function(x) { return x.id === id; });
+    if (!pe) return;
+    if (iv.date && absenceDuJour(pe, iv.date)) res.absents.push(pe); else res.presents.push(pe);
+  });
+  return res;
+}
 function personnesCreneau(iv) {
-  var n = (iv.equipe || []).length || ((iv.nbOuvriers || 0) + (iv.nbApprentis || 0));
-  return n ? { n: n, estime: false } : { n: 2, estime: true }; // personne renseigné : compté à 2
+  var pr = presentsCreneau(iv);
+  if (pr.presents.length || pr.absents.length) {
+    return { n: pr.presents.length, poids: pr.presents.reduce(function(s, pe) { return s + poidsPersonne(pe); }, 0), estime: false, absents: pr.absents };
+  }
+  var o = iv.nbOuvriers || 0, a = iv.nbApprentis || 0;
+  if (o + a) return { n: o + a, poids: o + a * coefApprenti(), estime: false, absents: [] };
+  return { n: 2, poids: 2, estime: true, absents: [] }; // personne renseigné : compté à 2
 }
-function heuresA2(iv) {
+// Heures réelles (heures × personnes présentes) et heures à 2
+function heuresHomme(iv) {
   if (iv.statut === 'annule') return 0;
-  return duree(iv.heureDebut, iv.heureFin) * personnesCreneau(iv).n / 2;
+  return duree(iv.heureDebut, iv.heureFin) * personnesCreneau(iv).poids;
 }
+function heuresA2(iv) { return heuresHomme(iv) / 2; }
+// Heures à 2 par tâche : les heures sur place notées à la volée, le reste partagé entre les autres tâches
+function heuresTachesA2(iv) {
+  var t = iv.taches || [], res = {};
+  if (!t.length || iv.statut === 'annule') return res;
+  var d = duree(iv.heureDebut, iv.heureFin), k = personnesCreneau(iv).poids / 2, ht = iv.heuresTaches || {};
+  var notees = t.filter(function(x) { return ht[x] > 0; });
+  var pris = notees.reduce(function(s, x) { return s + ht[x]; }, 0);
+  var autres = t.filter(function(x) { return !(ht[x] > 0); });
+  var part = autres.length ? Math.max(0, d - pris) / autres.length : 0;
+  t.forEach(function(x) { res[x] = (ht[x] > 0 ? ht[x] : part) * k; });
+  return res;
+}
+// "1", "1,5", "1h30", "1h", "45min" -> heures
+function lireHeures(v) {
+  v = String(v || '').trim().toLowerCase().replace(',', '.');
+  if (!v) return 0;
+  var m = v.match(/^(\d+(?:\.\d+)?)\s*h\s*(\d+)?/);
+  if (m) return parseFloat(m[1]) + (m[2] ? parseInt(m[2], 10) / 60 : 0);
+  m = v.match(/^(\d+)\s*min/); if (m) return parseInt(m[1], 10) / 60;
+  var n = parseFloat(v); return n > 0 ? n : 0;
+}
+function fmtHeuresCourt(h) { var hh = Math.floor(h + 1e-9), mm = Math.round((h - hh) * 60); if (mm === 60) { hh++; mm = 0; } return hh + 'h' + (mm ? (mm < 10 ? '0' : '') + mm : ''); }
 function fmtH(h) { return (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h'; }
 function heuresClientDepuis(clientId, debut, fin) {
   return DB.interventions.filter(function(iv) { return iv.clientId === clientId && iv.date && iv.date >= debut && (!fin || iv.date <= fin); })
@@ -1414,7 +1469,7 @@ function decalerHeureFin() {
 }
 
 function ouvrirNouveauCreneau(dateStr, heure) {
-  creneauCourant=null; tachesCreneau=[]; clientSel=null;
+  creneauCourant=null; tachesCreneau=[]; heuresTachesCreneau={}; clientSel=null;
   document.getElementById('modalCTitre').textContent='Nouveau créneau';
   document.getElementById('inputClient').value='';
   document.getElementById('inputDate').value=dateStr||fmt(new Date());
@@ -1508,7 +1563,7 @@ function ouvrirCreneau(id) {
   if (String(id).indexOf('ferie:') === 0) { showToast('🎉 Jour férié : ' + nomFerie(String(id).slice(6))); return; }
   var iv=DB.interventions.find(function(x){return x.id===id;});
   if(!iv) return;
-  creneauCourant=iv; tachesCreneau=(iv.taches||[]).slice();
+  creneauCourant=iv; tachesCreneau=(iv.taches||[]).slice(); heuresTachesCreneau=Object.assign({}, iv.heuresTaches||{});
   clientSel=DB.clients.find(function(c){return c.id===iv.clientId;})||null;
   document.getElementById('modalCTitre').textContent='Modifier le créneau';
   document.getElementById('inputClient').value=clientSel?(clientSel.prenom?clientSel.prenom+' ':'')+clientSel.nom:iv.nomLibre||'';
@@ -1533,7 +1588,19 @@ function ouvrirCreneau(id) {
 }
 
 function fermerModalC(){document.getElementById('overlayC').classList.remove('open');document.getElementById('acList').style.display='none';}
-function renderTaches(){ document.getElementById('tachesSelectList').innerHTML=tachesCreneau.map(function(t,i){ return '<span class="tache-tag">'+t+'<button onclick="retirerTache('+i+')">×</button></span>'; }).join(''); }
+function renderTaches(){
+  var plusieurs = tachesCreneau.length > 1;
+  document.getElementById('tachesSelectList').innerHTML = tachesCreneau.map(function(t,i){
+    var h = heuresTachesCreneau[t];
+    return '<span class="tache-tag">'+t
+      + (plusieurs ? '<input class="tache-h" inputmode="decimal" placeholder="h" title="Heures sur place pour cette tâche (facultatif)" value="'+(h>0?fmtHeuresCourt(h):'')+'" onchange="noterHeureTache('+i+',this)">' : '')
+      + '<button onclick="retirerTache('+i+')">×</button></span>';
+  }).join('') + (plusieurs ? '<div class="tache-h-aide">Facultatif : heures sur place par tâche (ex. 1 ou 1h30). Les tâches sans heure se partagent le reste.</div>' : '');
+}
+function noterHeureTache(i, el) {
+  var t = tachesCreneau[i], h = lireHeures(el.value);
+  if (h > 0) { heuresTachesCreneau[t] = Math.round(h * 100) / 100; el.value = fmtHeuresCourt(h); } else { delete heuresTachesCreneau[t]; el.value = ''; }
+}
 function peuplerTagPredefs(){ var s = document.getElementById('selectTachePredef'); if (s) { var tachesTriees = DB.tachesPredef.slice().sort(function(a, b) { return a.localeCompare(b); }); s.innerHTML = '<option value="">— Choisir une tâche —</option>' + tachesTriees.map(function(t){ return '<option value="'+t+'">'+t+'</option>'; }).join(''); } }
 function ajouterTacheDepuisSelect() { var s = document.getElementById('selectTachePredef'); var t = s.value; if (t && !tachesCreneau.includes(t)) { tachesCreneau.push(t); renderTaches(); s.value = ''; } }
 function ajouterTacheCreneau(){var v=document.getElementById('inputNouvelleTache').value.trim();if(v&&!tachesCreneau.includes(v)){tachesCreneau.push(v);renderTaches();document.getElementById('inputNouvelleTache').value='';}}
@@ -1595,6 +1662,8 @@ function sauvegarderCreneau(statutForce, enchainer){
   iv.clientId=clientSel?clientSel.id:null;
   iv.nomLibre=clientSel?null:clientV;
   iv.taches=[...tachesCreneau];
+  iv.heuresTaches={};
+  if (tachesCreneau.length > 1) tachesCreneau.forEach(function(t){ if (heuresTachesCreneau[t] > 0) iv.heuresTaches[t] = heuresTachesCreneau[t]; });
   iv.date=date; iv.heureDebut=hDeb; iv.heureFin=hFin;
   iv.lieu=document.getElementById('inputLieu').value;
   iv.note=document.getElementById('inputNote').value;
@@ -1613,7 +1682,7 @@ function sauvegarderCreneau(statutForce, enchainer){
     document.getElementById('inputHDeb').value = hFin;
     var t2 = hFin.split(':'); var h2 = (parseInt(t2[0], 10) + 1) % 24;
     document.getElementById('inputHFin').value = (h2 < 10 ? '0' + h2 : h2) + ':' + t2[1];
-    tachesCreneau = []; renderTaches(); document.getElementById('inputNote').value = '';
+    tachesCreneau = []; heuresTachesCreneau = {}; renderTaches(); document.getElementById('inputNote').value = '';
     creneauCourant = null;
     document.getElementById('modalCTitre').textContent = 'Nouveau créneau (Suite)';
     document.getElementById('btnSuppC').style.display = 'none';
@@ -1709,15 +1778,15 @@ function afficherFiche(id, noHistory) {
   ivs.forEach(function(iv) {
     if (iv.statut === 'annule') return;
     var annee = (iv.date || "Sans date").substring(0, 4);
-    if (!anneesMap[annee]) anneesMap[annee] = { interventions: [], surPlace: 0, h2: 0, estimes: 0, taches: {} };
-    var h2 = heuresA2(iv), m = anneesMap[annee];
+    if (!anneesMap[annee]) anneesMap[annee] = { interventions: [], surPlace: 0, h2: 0, hh: 0, estimes: 0, taches: {} };
+    var h2 = heuresA2(iv), m = anneesMap[annee], parTache = heuresTachesA2(iv);
     m.interventions.push(iv);
     m.surPlace += duree(iv.heureDebut, iv.heureFin);
-    m.h2 += h2;
+    m.h2 += h2; m.hh += heuresHomme(iv);
     if (personnesCreneau(iv).estime) m.estimes++;
     (iv.taches || []).forEach(function(t) {
       if (!m.taches[t]) m.taches[t] = { count: 0, h2: 0 };
-      m.taches[t].count++; m.taches[t].h2 += h2;
+      m.taches[t].count++; m.taches[t].h2 += parTache[t] || 0;
     });
   });
   var anneesTriees = Object.keys(anneesMap).sort(function(a, b) { return b - a; });
@@ -1737,7 +1806,7 @@ function afficherFiche(id, noHistory) {
       return '<div class="stat-card"><div class="stat-titre">' + titre + '</div><div class="stat-val">' + val + '</div>' + (sous ? '<div class="stat-sous">' + sous + '</div>' : '') + '</div>';
     };
     statsGlobalHtml += carte('Interventions', data.interventions.length, terminees + ' terminée' + (terminees > 1 ? 's' : ''));
-    statsGlobalHtml += carte('Heures à 2', fmtH(data.h2), fmtH(data.surPlace) + ' sur place');
+    statsGlobalHtml += carte('Heures à 2', fmtH(data.h2), fmtH(data.surPlace) + ' sur place · ' + fmtH(data.hh) + ' réelles');
     if (Object.keys(data.taches).length) statsGlobalHtml += '<div class="stat-sep" title="Détail par tâche"></div>'; // séparation totaux / tâches
     var ts = Object.entries(data.taches).sort(function(a,b){return a[0].localeCompare(b[0], 'fr', { sensitivity: 'base' });}); // ordre alphabétique
     ts.forEach(function(e) { statsGlobalHtml += carte(e[0], fmtH(e[1].h2), e[1].count + ' passage' + (e[1].count > 1 ? 's' : '')); });
@@ -1893,6 +1962,7 @@ function renderParams(){
   document.getElementById('paramSupabaseUrl').value = DB.supabaseUrl || '';
   document.getElementById('paramSupabaseKey').value = DB.supabaseKey || '';
   DB.tachesPredef.sort(function(a, b) { return a.localeCompare(b); });
+  var cA = document.getElementById('paramCoefApprenti'); if (cA) cA.value = DB.coefApprenti ? String(DB.coefApprenti).replace('.', ',') : '';
   var tl=document.getElementById('tachesPredefList');
   document.getElementById('nbTaches').textContent = DB.tachesPredef.length;
   tl.innerHTML=DB.tachesPredef.map(function(t,i){ return '<span style="display:inline-flex;align-items:center;gap:4px;background:#EAF3DE;color:#3B6D11;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:500;margin:2px">'+t+'<button onclick="suppTachePredef('+i+')" style="background:none;border:none;cursor:pointer;color:#3B6D11;font-size:13px;padding:0">×</button></span>'; }).join('');
@@ -2043,12 +2113,14 @@ function syncSave(type, data) {
       lieu: d.lieu, note: d.note, collab: d.collab, statut: d.statut,
       nb_ouvriers: d.nbOuvriers || 0, nb_apprentis: d.nbApprentis || 0,
       equipe: d.equipe || [],
+      heures_taches: d.heuresTaches || {},
       devis_id: d.devisId || null
     };
     executer({ cle: 'interventions:' + row.id, methode: 'POST', chemin: 'interventions', corps: [row] });
 
   } else if (type === 'personne') {
     var pr = { id: data.id, prenom: data.prenom || '', nom: data.nom || '', role: data.role || 'apprenti', notes: data.notes || '', periodes: data.periodes || [] };
+    if (data.heures_hebdo !== undefined) pr.heures_hebdo = data.heures_hebdo || null;
     executer({ cle: 'personnel:' + pr.id, methode: 'POST', chemin: 'personnel', corps: [pr] });
 
   } else if (type === 'config') {
@@ -2078,6 +2150,7 @@ function _parseInterventions(list) {
     iv.creePar    = iv.cree_par || null;
     iv.parCogerant = !!iv.par_cogerant;
     iv.equipe     = Array.isArray(iv.equipe) ? iv.equipe : [];
+    iv.heuresTaches = iv.heures_taches && typeof iv.heures_taches === 'object' ? iv.heures_taches : {};
     iv.nbOuvriers  = iv.nb_ouvriers || 0;
     iv.nbApprentis = iv.nb_apprentis || 0;
     iv.devisId     = iv.devis_id || null;
@@ -2143,6 +2216,7 @@ function chargerDepuisSupabase(avecConfig) {
         if (row.cle === 'collaborateurs' && row.valeur) DB.collaborateurs = row.valeur.split('|').map(function(t){ return t.trim(); });
         if (row.cle === 'notes_globales') DB.notes_globales = row.valeur || '';
         if (row.cle === 'majoration') DB.majoration = row.valeur || '';
+        if (row.cle === 'coef_apprenti') DB.coefApprenti = row.valeur || '';
         if (row.cle === 'entreprise' && row.valeur) { try { DB.entreprise = JSON.parse(row.valeur); } catch(e) {} }
       });
     }
@@ -2218,6 +2292,7 @@ function loadLocal(){
     if(d.chantiers) DB.chantiers=d.chantiers;
     if(d.articles) DB.articles=d.articles;
     if(d.majoration !== undefined) DB.majoration=d.majoration;
+    if(d.coefApprenti !== undefined) DB.coefApprenti=d.coefApprenti;
     if(d.entreprise) DB.entreprise=d.entreprise;
     if(d.acces) DB.acces=d.acces;
     if(d.notes_perso !== undefined) DB.notes_perso=d.notes_perso;
@@ -2516,6 +2591,31 @@ function retourEquipe() {
 }
 
 // --- Fiche d'une personne ---
+// Heures travaillées par une personne : créneaux où elle est cochée et présente
+function heuresPersonne(p, debut, fin) {
+  return DB.interventions.reduce(function(s, iv) {
+    if (!iv.date || iv.date < debut || iv.date > fin || iv.statut === 'annule') return s;
+    if (equipeDe(iv).indexOf(p.id) < 0 || absenceDuJour(p, iv.date)) return s;
+    return s + duree(iv.heureDebut, iv.heureFin);
+  }, 0);
+}
+function heuresPersonneHtml(p) {
+  var auj = new Date(), lun = fmt(lundi(auj)), dim = addJours(lun, 6);
+  var m1 = fmt(new Date(auj.getFullYear(), auj.getMonth(), 1)), m2 = fmt(new Date(auj.getFullYear(), auj.getMonth() + 1, 0));
+  var a1 = auj.getFullYear() + '-01-01', a2 = auj.getFullYear() + '-12-31';
+  var hs = heuresPersonne(p, lun, dim), hm = heuresPersonne(p, m1, m2), ha = heuresPersonne(p, a1, a2);
+  var hebdo = parseFloat(p.heures_hebdo) || 0, mensuel = hebdo * 52 / 12;
+  var barre = function(fait, prevu) {
+    if (!prevu) return '';
+    var pct = fait / prevu * 100, coul = pct > 100 ? 'var(--rouge)' : 'var(--vert-m)';
+    return '<div style="font-size:11px;color:var(--texte-s);margin-top:3px">sur ' + fmtH(prevu) + ' · ' + Math.round(pct) + ' %</div><div style="height:5px;background:var(--gris-c);border-radius:3px;overflow:hidden;margin-top:3px"><div style="width:' + Math.min(100, pct) + '%;height:100%;background:' + coul + '"></div></div>';
+  };
+  var carte = function(t, h, prevu) { return '<div class="stat-card"><div class="stat-lab" style="font-weight:700;font-size:13px">' + t + '</div><div class="stat-val">' + fmtH(h) + '</div>' + barre(h, prevu) + '</div>'; };
+  return '<div class="titre-fiche">Heures travaillées</div><div class="stats-row" style="max-width:600px;margin:0 auto 6px">'
+    + carte('Cette semaine', hs, hebdo) + carte(MOISL[auj.getMonth()], hm, mensuel) + carte('Année ' + auj.getFullYear(), ha, 0) + '</div>'
+    + '<div style="max-width:600px;margin:0 auto 16px;padding:0 4px;font-size:11px;color:var(--texte-s)">D\'après les créneaux de l\'agenda où ' + escHtml(p.prenom || '') + ' est coché' + (hebdo ? '' : ' · indiquez ses heures de contrat dans « Modifier » pour comparer') + '.</div>';
+}
+var MOISL = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 function afficherFichePersonne(id, noHistory) {
   if (estEmploye() && id !== DB.personneId) return;
   var p = DB.personnel.find(function(x) { return x.id === id; });
@@ -2552,6 +2652,7 @@ function afficherFichePersonne(id, noHistory) {
     + '<div class="fiche-header" style="max-width:600px;margin:0 auto 16px auto;"><div class="fiche-init">' + init + '</div><div style="flex:1"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="font-size:18px;font-weight:600">' + nomComplet(p) + '</div><span class="badge p">' + (ROLES[p.role] || '') + '</span><button class="btn btn-sm reserve-cogerant" onclick="ouvrirModalPersonne(\'' + p.id + '\')">Modifier</button></div>'
     + (p.notes ? '<div style="font-size:12px;color:#5F5E5A;font-style:italic;margin-top:4px">' + p.notes + '</div>' : '') + '</div></div>'
     + compteHtml(p)
+    + heuresPersonneHtml(p)
     + (avecCal ? calendrierEcoleHtml(p) : '')
     + (stats ? '<div class="titre-fiche">Bilan ' + annee + ' (jours ouvrés)</div><div class="stats-row" style="max-width:600px;margin:0 auto 16px">' + stats + '</div>' : '')
     + '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span>' + (avecCal ? 'Congés et absences à venir' : 'À venir / en cours') + '</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalPeriode()">+ Période</button></div>'
@@ -2735,6 +2836,7 @@ function ouvrirModalPersonne(id) {
   document.getElementById('persNom').value = p ? p.nom || '' : '';
   document.getElementById('persRole').value = p ? p.role || 'apprenti' : 'apprenti';
   document.getElementById('persNotes').value = p ? p.notes || '' : '';
+  document.getElementById('persHebdo').value = p && p.heures_hebdo ? String(p.heures_hebdo).replace('.', ',') : '';
   document.getElementById('btnSuppPersonne').style.display = p ? 'inline-block' : 'none';
   document.getElementById('overlayPersonne').classList.add('open');
   setTimeout(function() { document.getElementById('persPrenom').focus(); }, 100);
@@ -2750,6 +2852,7 @@ function sauvegarderPersonne() {
   p.nom = document.getElementById('persNom').value.trim();
   p.role = document.getElementById('persRole').value;
   p.notes = document.getElementById('persNotes').value.trim();
+  p.heures_hebdo = parseFloat(String(document.getElementById('persHebdo').value).replace(',', '.')) || null;
   if (ancien) DB.personnel[DB.personnel.indexOf(ancien)] = p; else DB.personnel.push(p);
   saveLocal(); syncSave('personne', p);
   fermerModalPersonne(); renderAgenda();
@@ -3745,6 +3848,13 @@ function sauverEntreprise() {
 // ══════════════════════════════════════
 //  ARTICLES DES DEVIS (Paramètres) : prix sans majoration + majoration
 // ══════════════════════════════════════
+function sauverCoefApprenti() {
+  var v = String(document.getElementById('paramCoefApprenti').value).replace(',', '.').trim();
+  if (v && !(parseFloat(v) > 0)) { showToast('Indiquez un nombre, par exemple 1 ou 0,7.'); return; }
+  DB.coefApprenti = v; saveLocal();
+  executer({ cle: 'config:coef_apprenti', methode: 'POST', chemin: 'config', corps: [{ cle: 'coef_apprenti', valeur: v }] });
+  showToast('Coefficient enregistré.');
+}
 function majGlobale() { return nombre(DB.majoration); }
 function majArticle(a) { return a.majoration === null || a.majoration === undefined || a.majoration === '' ? majGlobale() : nombre(a.majoration); }
 function prixMajore(a) { return Math.round(nombre(a.prix_base) * (1 + majArticle(a) / 100) * 100) / 100; }
