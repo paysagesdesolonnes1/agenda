@@ -617,7 +617,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   <div class="param-s reserve-cogerant">
     <details class="repli">
       <summary><h3>Calcul des heures</h3></summary>
-      <div style="margin-top:10px;font-size:13px;color:var(--texte-s);line-height:1.5">Heures réelles = durée sur place × personnes présentes (cochées sur le créneau, sauf celles à l'école, en congé ou en arrêt ce jour-là). Heures à 2 = heures réelles ÷ 2.</div>
+      <div style="margin-top:10px;font-size:13px;color:var(--texte-s);line-height:1.5">Heures de travail = durée sur place × personnes présentes (cochées sur le créneau, sauf celles à l'école, en congé ou en arrêt ce jour-là). Heures à 2 = heures de travail ÷ 2 (pour comparer aux devis et contrats). Les heures par tâche se notent en heures de travail.</div>
       <div class="fg" style="margin-top:10px;max-width:320px"><label>Une heure d'apprenti compte pour</label>
         <div style="display:flex;gap:6px;align-items:center"><input type="text" inputmode="decimal" id="paramCoefApprenti" placeholder="1" style="max-width:90px"><span>heure</span><button class="btn btn-vert btn-sm" onclick="sauverCoefApprenti()">Enregistrer</button></div>
         <div style="font-size:12px;color:var(--texte-s);margin-top:4px">1 = comme un ouvrier. 0,7 = une heure d'apprenti vaut 0,7 h.</div></div>
@@ -1147,11 +1147,13 @@ function heuresA2(iv) { return heuresHomme(iv) / 2; }
 function heuresTachesA2(iv) {
   var t = iv.taches || [], res = {};
   if (!t.length || iv.statut === 'annule') return res;
-  var d = duree(iv.heureDebut, iv.heureFin), k = personnesCreneau(iv).poids / 2, ht = iv.heuresTaches || {};
+  var d = duree(iv.heureDebut, iv.heureFin), pc = personnesCreneau(iv), ht = iv.heuresTaches || {};
+  // heures notées : cumulées (toutes personnes additionnées) ; anciens créneaux : heures sur place
+  var total = ht._cumul ? d * pc.n : d, k = total ? heuresA2(iv) / total : 0;
   var notees = t.filter(function(x) { return ht[x] > 0; });
   var pris = notees.reduce(function(s, x) { return s + ht[x]; }, 0);
   var autres = t.filter(function(x) { return !(ht[x] > 0); });
-  var part = autres.length ? Math.max(0, d - pris) / autres.length : 0;
+  var part = autres.length ? Math.max(0, total - pris) / autres.length : 0;
   t.forEach(function(x) { res[x] = (ht[x] > 0 ? ht[x] : part) * k; });
   return res;
 }
@@ -1469,6 +1471,7 @@ function decalerHeureFin() {
 }
 
 function ouvrirNouveauCreneau(dateStr, heure) {
+  setTimeout(renderTaches, 0); // roulettes calculées une fois l'équipe et les heures en place
   creneauCourant=null; tachesCreneau=[]; heuresTachesCreneau={}; clientSel=null;
   document.getElementById('modalCTitre').textContent='Nouveau créneau';
   document.getElementById('inputClient').value='';
@@ -1559,11 +1562,12 @@ function ouvrirAbsence(cle) {
 }
 
 function ouvrirCreneau(id) {
+  setTimeout(renderTaches, 0); // roulettes calculées une fois l'équipe et les heures en place
   if (String(id).indexOf('abs:') === 0) { ouvrirAbsence(String(id).slice(4)); return; }
   if (String(id).indexOf('ferie:') === 0) { showToast('🎉 Jour férié : ' + nomFerie(String(id).slice(6))); return; }
   var iv=DB.interventions.find(function(x){return x.id===id;});
   if(!iv) return;
-  creneauCourant=iv; tachesCreneau=(iv.taches||[]).slice(); heuresTachesCreneau=Object.assign({}, iv.heuresTaches||{});
+  creneauCourant=iv; tachesCreneau=(iv.taches||[]).slice(); heuresTachesCreneau=(iv.heuresTaches||{})._cumul ? Object.assign({}, iv.heuresTaches) : {}; delete heuresTachesCreneau._cumul;
   clientSel=DB.clients.find(function(c){return c.id===iv.clientId;})||null;
   document.getElementById('modalCTitre').textContent='Modifier le créneau';
   document.getElementById('inputClient').value=clientSel?(clientSel.prenom?clientSel.prenom+' ':'')+clientSel.nom:iv.nomLibre||'';
@@ -1595,17 +1599,24 @@ function renderTaches(){
     return '<span class="tache-tag">'+t
       + (plusieurs ? '<select class="tache-h" title="Heures sur place pour cette tâche (facultatif)" onchange="noterHeureTache('+i+',this)">'+optionsHeuresTache(h, t)+'</select>' : '')
       + '<button onclick="retirerTache('+i+')">×</button></span>';
-  }).join('') + (plusieurs ? '<div class="tache-h-aide">Facultatif : heures sur place par tâche, de 15 en 15 min. Les tâches sur « auto » se partagent le reste.</div>' : '');
+  }).join('') + (plusieurs ? '<div class="tache-h-aide">Facultatif : heures de travail par tâche, <b>toutes personnes additionnées</b> (2 personnes 1 h = 2h). Les tâches sur « auto » se partagent le reste' + (function(){ var c = capaciteSaisieCreneau(); return ' des ' + fmtHeuresCourt(c) + ' de travail du créneau'; })() + '.</div>' : '');
 }
-document.addEventListener('change', function(e) { if (e.target && (e.target.id === 'inputHDeb' || e.target.id === 'inputHFin')) setTimeout(renderTaches, 0); });
+document.addEventListener('change', function(e) { if (e.target && /^input(HDeb|HFin|Date)$/.test(e.target.id)) setTimeout(renderTaches, 0); });
 // Roulette de 15 min en 15 min, jusqu'à la durée du créneau (10 h si inconnue)
 function dureeSaisieCreneau() {
   var a = document.getElementById('inputHDeb'), b = document.getElementById('inputHFin');
   return a && b && a.value && b.value && b.value > a.value ? duree(a.value, b.value) : 0;
 }
+// Heures de travail possibles sur le créneau : durée × personnes présentes (2 si personne n'est coché)
+function capaciteSaisieCreneau() {
+  var d = dureeSaisieCreneau() || 10, ds = (document.getElementById('inputDate') || {}).value;
+  var n = equipeCreneau.filter(function(id) { var pe = DB.personnel.find(function(x) { return x.id === id; }); return pe && !(ds && absenceDuJour(pe, ds)); }).length;
+  if (!equipeCreneau.length) n = (lireCompteur('inputNbOuvriers') + lireCompteur('inputNbApprentis')) || 2;
+  return d * n;
+}
 function optionsHeuresTache(h, tache) {
-  // on ne peut pas dépasser la durée du créneau moins les heures déjà données aux autres tâches
-  var d = dureeSaisieCreneau() || 10;
+  // on ne peut pas dépasser les heures de travail du créneau moins celles déjà données aux autres tâches
+  var d = capaciteSaisieCreneau();
   var autres = tachesCreneau.reduce(function(s, x) { return x !== tache && heuresTachesCreneau[x] > 0 ? s + heuresTachesCreneau[x] : s; }, 0);
   var max = Math.max(0, d - autres), html = '<option value="">auto</option>';
   for (var q = 0.25; q <= max + 1e-9; q += 0.25) html += '<option value="' + q + '"' + (h > 0 && Math.abs(h - q) < 1e-6 ? ' selected' : '') + '>' + fmtHeuresCourt(q) + '</option>';
@@ -1679,9 +1690,10 @@ function sauvegarderCreneau(statutForce, enchainer){
   iv.nomLibre=clientSel?null:clientV;
   iv.taches=[...tachesCreneau];
   var totTaches = tachesCreneau.length > 1 ? tachesCreneau.reduce(function(s, t) { return s + (heuresTachesCreneau[t] > 0 ? heuresTachesCreneau[t] : 0); }, 0) : 0;
-  if (totTaches > duree(hDeb, hFin) + 1e-6) { showToast('Les heures des tâches (' + fmtHeuresCourt(totTaches) + ') dépassent la durée du créneau (' + fmtHeuresCourt(duree(hDeb, hFin)) + ').'); return; }
+  if (totTaches > capaciteSaisieCreneau() + 1e-6) { showToast('Les heures des tâches (' + fmtHeuresCourt(totTaches) + ') dépassent les ' + fmtHeuresCourt(capaciteSaisieCreneau()) + ' de travail du créneau.'); return; }
   iv.heuresTaches={};
   if (tachesCreneau.length > 1) tachesCreneau.forEach(function(t){ if (heuresTachesCreneau[t] > 0) iv.heuresTaches[t] = heuresTachesCreneau[t]; });
+  if (Object.keys(iv.heuresTaches).length) iv.heuresTaches._cumul = true;
   iv.date=date; iv.heureDebut=hDeb; iv.heureFin=hFin;
   iv.lieu=document.getElementById('inputLieu').value;
   iv.note=document.getElementById('inputNote').value;
@@ -1824,7 +1836,7 @@ function afficherFiche(id, noHistory) {
       return '<div class="stat-card"><div class="stat-titre">' + titre + '</div><div class="stat-val">' + val + '</div>' + (sous ? '<div class="stat-sous">' + sous + '</div>' : '') + '</div>';
     };
     statsGlobalHtml += carte('Interventions', data.interventions.length, terminees + ' terminée' + (terminees > 1 ? 's' : ''));
-    statsGlobalHtml += carte('Heures à 2', fmtH(data.h2), fmtH(data.surPlace) + ' sur place · ' + fmtH(data.hh) + ' réelles');
+    statsGlobalHtml += carte('Heures à 2', fmtH(data.h2), fmtH(data.hh) + ' de travail · ' + fmtH(data.surPlace) + ' sur place');
     if (Object.keys(data.taches).length) statsGlobalHtml += '<div class="stat-sep" title="Détail par tâche"></div>'; // séparation totaux / tâches
     var ts = Object.entries(data.taches).sort(function(a,b){return a[0].localeCompare(b[0], 'fr', { sensitivity: 'base' });}); // ordre alphabétique
     ts.forEach(function(e) { statsGlobalHtml += carte(e[0], fmtH(e[1].h2), e[1].count + ' passage' + (e[1].count > 1 ? 's' : '')); });
@@ -2560,6 +2572,7 @@ function compterEquipe(ids) {
 function basculerEquipe(id) {
   var i = equipeCreneau.indexOf(id);
   if (i >= 0) equipeCreneau.splice(i, 1); else equipeCreneau.push(id);
+  setTimeout(renderTaches, 0);
   // les compteurs suivent : apprentis d'un côté, les autres de l'autre
   var nbO = 0, nbA = 0;
   equipeCreneau.forEach(function(pid) {
