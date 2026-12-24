@@ -438,6 +438,25 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .repli-nb { background:var(--vert-c); color:var(--vert); border-radius:20px; padding:1px 9px; font-size:12px; font-weight:600; }
 #loginScreen .err { color: #A32D2D; font-size: 13px; display: none; }
   
+
+.nav-burger, .nav-titre { display:none; }
+@media (max-width: 640px) {
+  nav { flex-wrap:nowrap !important; height:54px; padding:0 6px 0 4px !important; justify-content:flex-start !important; }
+  .nav-burger { display:flex; flex-direction:column; justify-content:center; gap:5px; width:44px; height:44px; padding:0 10px; background:none; border:none; cursor:pointer; flex-shrink:0; }
+  .nav-burger span { display:block; height:3px; border-radius:2px; background:var(--vert); transition:.2s; }
+  nav.menu-ouvert .nav-burger span:nth-child(1) { transform:translateY(8px) rotate(45deg); }
+  nav.menu-ouvert .nav-burger span:nth-child(2) { opacity:0; }
+  nav.menu-ouvert .nav-burger span:nth-child(3) { transform:translateY(-8px) rotate(-45deg); }
+  .nav-titre { display:block; flex:1; min-width:0; font-size:19px; font-weight:700; color:var(--vert); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+  .nav-logo { display:none; }
+  .nav-notif { position:static !important; margin:0 !important; }
+  .nav-tabs { display:none !important; position:absolute; top:100%; left:0; right:0; flex-direction:column; background:white; box-shadow:0 8px 18px rgba(0,0,0,.18); border-bottom:2px solid var(--vert); overflow:visible !important; }
+  nav.menu-ouvert .nav-tabs { display:flex !important; }
+  .nav-tab { flex:none !important; text-align:left !important; padding:14px 20px !important; font-size:16px !important; opacity:1 !important; color:var(--texte) !important; border-bottom:1px solid var(--border) !important; border-left:4px solid transparent; }
+  .nav-tab.active { color:var(--vert) !important; background:var(--vert-c); border-left-color:var(--vert); font-weight:700; }
+  .page { height:calc(100vh - 56px) !important; }
+  .sync-bar { top:auto !important; bottom:14px; left:50% !important; transform:translateX(-50%); padding:5px 14px !important; font-size:12px !important; }
+}
 </style>
 </head>
 <body>
@@ -456,7 +475,9 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 </div>
 <div id="syncBar" class="sync-bar"></div>
 
-<nav>
+<nav id="navPrincipal">
+  <button class="nav-burger" aria-label="Menu" onclick="basculerMenu(event)"><span></span><span></span><span></span></button>
+  <div class="nav-titre" id="navTitre" onclick="basculerMenu(event)">Agenda</div>
   <div class="nav-logo">🌿 Paysages des Olonnes</div>
   <div class="nav-tabs">
     <div class="nav-tab active" data-page="agenda" onclick="showPage('agenda')">Agenda</div>
@@ -1100,6 +1121,9 @@ function showToast(msg) { var t=document.getElementById('toast'); t.textContent=
 // ══════════════════════════════════════
 //  NAVIGATION
 // ══════════════════════════════════════
+function basculerMenu(e) { if (e) e.stopPropagation(); document.getElementById('navPrincipal').classList.toggle('menu-ouvert'); }
+function fermerMenu() { var n = document.getElementById('navPrincipal'); if (n) n.classList.remove('menu-ouvert'); }
+document.addEventListener('click', function(e) { var n = document.getElementById('navPrincipal'); if (n && n.classList.contains('menu-ouvert') && !n.contains(e.target)) fermerMenu(); });
 function showPage(id, noHistory) {
   // Employés et apprentis : seulement l'agenda et leur calendrier
   if (estEmploye() && (id === 'clients' || id === 'equipe' || id === 'params')) id = 'agenda';
@@ -1110,6 +1134,8 @@ function showPage(id, noHistory) {
   document.getElementById('page-' + (id === 'moi' ? 'equipe' : id)).classList.add('active');
   var onglet = document.querySelector('.nav-tab[data-page="' + id + '"]');
   if (onglet) onglet.classList.add('active');
+  var titreNav = document.getElementById('navTitre'); if (titreNav && onglet) titreNav.textContent = onglet.textContent;
+  fermerMenu();
   if (id === 'moi') { afficherMonCalendrier(); return; }
   if(id==='clients'){ document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
   if(id==='agenda'){renderAgenda();}
