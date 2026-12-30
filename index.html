@@ -160,6 +160,7 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .ac-item { padding: 9px 12px; cursor: pointer; font-size: 14px; }
 .ac-item:active, .ac-item.sel { background: var(--vert-c); color: var(--vert); }
 .tache-tag .tache-h { width:62px !important; text-align-last:center; -webkit-appearance:none; appearance:none; min-width:0 !important; flex:none !important; height:22px !important; border:1px solid var(--vert-m) !important; border-radius:10px !important; padding:0 5px !important; font-size:12px !important; text-align:center; background:white; color:var(--texte); margin-left:2px; }
+.taches-info { font-size:11px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--texte-s); }
 .tache-h-aide { flex-basis:100%; font-size:11px; color:var(--texte-s); margin:4px 2px 0; }
 .tache-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--vert-c); color: var(--vert); border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 500; margin: 2px; }
 .tache-tag button { background: none; border: none; cursor: pointer; color: var(--vert); font-size: 14px; padding: 0; line-height: 1; }
@@ -472,6 +473,15 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   .sync-bar { top:auto !important; bottom:14px; left:50% !important; transform:translateX(-50%); padding:5px 14px !important; font-size:12px !important; }
 }
 @media (max-width: 380px) { #page-agenda .toolbar { gap:5px !important; } #page-agenda .toolbar .btn { padding-left:9px !important; padding-right:9px !important; } }
+/* Le mot « Chantiers » toujours en jaune */
+:root { --jaune-ch: #e2a800; }
+.mot-chantier, .nav-tab.mot-chantier, .nav-tab.mot-chantier.active, .nav-titre.mot-chantier { color: var(--jaune-ch) !important; }
+.nav-tab.mot-chantier.active { border-bottom-color: var(--jaune-ch) !important; }
+@media (max-width: 640px) { .nav-tab.mot-chantier.active { border-left-color: var(--jaune-ch) !important; background:#fff6d6 !important; } }
+/* Agenda de Nico : liseré bleu pour ne pas le confondre avec l'agenda principal */
+#page-agenda.agenda-nico .toolbar { border-top:3px solid #3b7dd8; }
+#page-agenda.agenda-nico #titreAgenda::before { content:'Agenda Nico · '; color:#3b7dd8; }
+@media (max-width: 640px) { #page-agenda.agenda-nico #titreAgenda::before { content:none; } }
 </style>
 </head>
 <body>
@@ -495,8 +505,9 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   <div class="nav-titre" id="navTitre" onclick="basculerMenu(event)">Agenda</div>
   <div class="nav-logo">🌿 Paysages des Olonnes</div>
   <div class="nav-tabs">
-    <div class="nav-tab active" data-page="agenda" onclick="showPage('agenda')">Agenda</div>
-    <div class="nav-tab" data-page="fil" onclick="showPage('fil')">Chantiers</div>
+    <div class="nav-tab active" data-page="agenda" onclick="ouvrirAgenda('principal')">Agenda</div>
+    <div class="nav-tab reserve-cogerant" data-page="agenda-nico" onclick="ouvrirAgenda('nico')">Agenda Nico</div>
+    <div class="nav-tab mot-chantier" data-page="fil" onclick="showPage('fil')">Chantiers</div>
     <div class="nav-tab reserve-cogerant" data-page="devis" onclick="showPage('devis')">Devis</div>
     <div class="nav-tab reserve-cogerant" data-page="clients" onclick="showPage('clients')">Répertoire</div>
     <div class="nav-tab reserve-cogerant" data-page="equipe" onclick="showPage('equipe')">Équipe</div>
@@ -680,7 +691,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
       </div>
     </div>
     <div class="fg">
-      <label>Tâches</label>
+      <label style="display:flex;align-items:baseline;gap:8px">Tâches<span id="tachesInfo" class="taches-info"></span></label>
       <div id="tachesSelectList" style="display:flex;flex-wrap:wrap;margin-bottom:6px"></div>
       <div style="display:flex;gap:6px;margin-bottom:6px">
         <select id="selectTachePredef" style="flex:1" onchange="ajouterTacheDepuisSelect()">
@@ -734,6 +745,9 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   <div id="btnMapsCreneauContainer"></div>
 </div>
     <div class="fg"><label>Remarques</label><textarea id="inputNote" rows="2" placeholder="Notes, observations..."></textarea></div>
+    <div class="fg reserve-cogerant"><label>Agenda</label>
+      <select id="inputAgenda"><option value="principal">Agenda principal</option><option value="nico">Agenda Nico (rendez-vous)</option></select>
+    </div>
     <div class="fg" id="fgStatut"><label>Statut</label>
       <select id="inputStatut">
         <option value="planifie">Planifié</option>
@@ -1208,6 +1222,17 @@ document.addEventListener('DOMContentLoaded', function() { try { if (localStorag
 function basculerMenu(e) { if (e) e.stopPropagation(); document.getElementById('navPrincipal').classList.toggle('menu-ouvert'); }
 function fermerMenu() { var n = document.getElementById('navPrincipal'); if (n) n.classList.remove('menu-ouvert'); }
 document.addEventListener('click', function(e) { var n = document.getElementById('navPrincipal'); if (n && n.classList.contains('menu-ouvert') && !n.contains(e.target)) fermerMenu(); });
+// Deux agendas : le principal, et celui de Nico pour ses rendez-vous.
+// Les créneaux sont les mêmes données partout (clients, bilans, heures) ; seul l'affichage est séparé.
+var AGENDA_COURANT = 'principal';
+try { if (localStorage.getItem('pdo_agenda') === 'nico') AGENDA_COURANT = 'nico'; } catch (e) {}
+function agendaDe(iv) { return iv && iv.agenda === 'nico' ? 'nico' : 'principal'; }
+function ouvrirAgenda(mode) {
+  AGENDA_COURANT = mode === 'nico' ? 'nico' : 'principal';
+  try { localStorage.setItem('pdo_agenda', AGENDA_COURANT); } catch (e) {}
+  showPage('agenda');
+  renderAgenda();
+}
 function showPage(id, noHistory) {
   // Employés et apprentis : seulement l'agenda et leur calendrier
   if (estEmploye() && (id === 'clients' || id === 'equipe' || id === 'params')) id = 'agenda';
@@ -1216,9 +1241,10 @@ function showPage(id, noHistory) {
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.nav-tab').forEach(function(t){t.classList.remove('active');});
   document.getElementById('page-' + (id === 'moi' ? 'equipe' : id)).classList.add('active');
-  var onglet = document.querySelector('.nav-tab[data-page="' + id + '"]');
+  var onglet = document.querySelector('.nav-tab[data-page="' + (id === 'agenda' && AGENDA_COURANT === 'nico' ? 'agenda-nico' : id) + '"]');
   if (onglet) onglet.classList.add('active');
-  var titreNav = document.getElementById('navTitre'); if (titreNav && onglet) titreNav.textContent = onglet.textContent;
+  var pa = document.getElementById('page-agenda'); if (pa) pa.classList.toggle('agenda-nico', AGENDA_COURANT === 'nico');
+  var titreNav = document.getElementById('navTitre'); if (titreNav && onglet) { titreNav.textContent = onglet.textContent; titreNav.classList.toggle('mot-chantier', id === 'fil'); }
   fermerMenu();
   if (id === 'moi') { afficherMonCalendrier(); return; }
   if(id==='clients'){ document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
@@ -1491,6 +1517,7 @@ function ouvrirNouveauCreneau(dateStr, heure) {
   document.getElementById('inputNote').value='';
   document.getElementById('fgStatut').style.display='block';
   document.getElementById('inputStatut').value='planifie';
+  document.getElementById('inputAgenda').value = AGENDA_COURANT;
   document.getElementById('btnSuppC').style.display='none';
   renderTaches(); equipeCreneau = (estEmploye() && DB.personneId) ? [DB.personneId] : []; peuplerTagPredefs();
   peuplerDevisCreneau(null);
@@ -1552,7 +1579,11 @@ function feriesDuJourAgenda(ds) {
   return [{ id: 'ferie:' + ds, absence: true, date: ds, heureDebut: ABS_DEBUT, heureFin: ABS_FIN,
     nomLibre: '🎉 Férié', statut: 'absence abs-ferie', taches: [nom] }];
 }
-function creneauxEtAbsences(ds) { return DB.interventions.concat(feriesDuJourAgenda(ds), absencesDuJourAgenda(ds)); }
+function creneauxEtAbsences(ds) {
+  // un employé voit tous ses créneaux ; un cogérant voit ceux de l'agenda ouvert
+  var ivs = estEmploye() ? DB.interventions : DB.interventions.filter(function(iv) { return agendaDe(iv) === AGENDA_COURANT; });
+  return ivs.concat(feriesDuJourAgenda(ds), absencesDuJourAgenda(ds));
+}
 function ouvrirAbsence(cle) {
   showPage('moi');
   var p = maFiche();
@@ -1580,6 +1611,7 @@ function ouvrirCreneau(id) {
   majDureeCreneau();
   document.getElementById('inputNote').value=iv.note||'';
   document.getElementById('inputStatut').value=iv.statut||'planifie';
+  document.getElementById('inputAgenda').value = agendaDe(iv);
   document.getElementById('fgStatut').style.display='block';
   document.getElementById('btnSuppC').style.display='inline-block';
   renderTaches(); equipeCreneau = equipeDe(iv); peuplerTagPredefs();
@@ -1599,7 +1631,9 @@ function renderTaches(){
     return '<span class="tache-tag">'+t
       + (plusieurs ? '<select class="tache-h" title="Heures sur place pour cette tâche (facultatif)" onchange="noterHeureTache('+i+',this)">'+optionsHeuresTache(h, t)+'</select>' : '')
       + '<button onclick="retirerTache('+i+')">×</button></span>';
-  }).join('') + (plusieurs ? '<div class="tache-h-aide">Facultatif : heures de travail par tâche, <b>toutes personnes additionnées</b> (2 personnes 1 h = 2h). Les tâches sur « auto » se partagent le reste' + (function(){ var c = capaciteSaisieCreneau(); return ' des ' + fmtHeuresCourt(c) + ' de travail du créneau'; })() + '.</div>' : '');
+  }).join('');
+  var info = document.getElementById('tachesInfo');
+  if (info) info.innerHTML = plusieurs ? 'h de travail cumulées · ' + fmtHeuresCourt(capaciteSaisieCreneau()) + ' au total' : '';
 }
 document.addEventListener('change', function(e) { if (e.target && /^input(HDeb|HFin|Date)$/.test(e.target.id)) setTimeout(renderTaches, 0); });
 // Roulette de 15 min en 15 min, jusqu'à la durée du créneau (10 h si inconnue)
@@ -1704,6 +1738,7 @@ function sauvegarderCreneau(statutForce, enchainer){
   iv.nbOuvriers=lireCompteur('inputNbOuvriers');
   iv.nbApprentis=lireCompteur('inputNbApprentis');
   iv.statut=statutForce||document.getElementById('inputStatut').value||'planifie';
+  if (!estEmploye()) iv.agenda = document.getElementById('inputAgenda').value || 'principal'; else if (!iv.agenda) iv.agenda = 'principal';
   if(creneauCourant){var idx=DB.interventions.findIndex(function(x){return x.id===iv.id;});DB.interventions[idx]=iv;}
   else DB.interventions.push(iv);
   saveLocal(); renderAgenda(); syncSave('intervention',iv);
@@ -2144,6 +2179,7 @@ function syncSave(type, data) {
       nb_ouvriers: d.nbOuvriers || 0, nb_apprentis: d.nbApprentis || 0,
       equipe: d.equipe || [],
       heures_taches: d.heuresTaches || {},
+      agenda: d.agenda === 'nico' ? 'nico' : 'principal',
       devis_id: d.devisId || null
     };
     executer({ cle: 'interventions:' + row.id, methode: 'POST', chemin: 'interventions', corps: [row] });
@@ -2181,6 +2217,7 @@ function _parseInterventions(list) {
     iv.parCogerant = !!iv.par_cogerant;
     iv.equipe     = Array.isArray(iv.equipe) ? iv.equipe : [];
     iv.heuresTaches = iv.heures_taches && typeof iv.heures_taches === 'object' ? iv.heures_taches : {};
+    iv.agenda = iv.agenda === 'nico' ? 'nico' : 'principal';
     iv.nbOuvriers  = iv.nb_ouvriers || 0;
     iv.nbApprentis = iv.nb_apprentis || 0;
     iv.devisId     = iv.devis_id || null;
@@ -3325,7 +3362,7 @@ function nouveauClientPourFil() {
 // Fiche client : ses chantiers
 function chantiersClientHtml(c) {
   var L = (DB.chantiers || []).filter(function(x) { return x.client_id === c.id; });
-  return '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span>Chantiers</span><button class="btn btn-sm btn-vert" onclick="showPage(\'fil\');editerChantier(null,\'' + c.id + '\')">+ Nouveau chantier</button></div>'
+  return '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span class="mot-chantier">Chantiers</span><button class="btn btn-sm btn-vert" onclick="showPage(\'fil\');editerChantier(null,\'' + c.id + '\')">+ Nouveau chantier</button></div>'
     + (L.length ? L.map(function(x) { return '<div class="iv-item" onclick="ouvrirChantier(\'' + x.id + '\')"><div style="flex:1"><div style="font-weight:600">🏗️ ' + escHtml(x.nom) + ' <span class="badge ' + (x.statut === 'Terminé' ? 't' : 'p') + '">' + escHtml(x.statut) + '</span></div><div style="font-size:12px;color:var(--texte-s)">' + escHtml(x.type) + '</div></div></div>'; }).join('')
       : '<div style="color:#5F5E5A;font-style:italic;font-size:13px;max-width:600px;margin:0 auto 16px;padding:0 10px">Aucun chantier.</div>');
 }
