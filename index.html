@@ -387,6 +387,8 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .ch-tri { display:flex; align-items:center; justify-content:flex-end; gap:6px; max-width:760px; margin:-4px auto 8px; font-size:12px; color:var(--texte-doux, #777); }
 .ch-tri button { border:1px solid var(--border); background:white; border-radius:20px; padding:4px 11px; font-size:12px; cursor:pointer; color:var(--texte); }
 .ch-tri button.on { background:#d9731a; border-color:#d9731a; color:white; font-weight:600; }
+.tri-devis { max-width:none; margin:0 0 10px; }
+.tri-devis button.on { background:#2f6db5; border-color:#2f6db5; }
 #listeFils { max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:8px; }
 .ch-carte { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; cursor:pointer; font:inherit; color:inherit; }
 .ch-carte:active { background:var(--vert-c); border-color:var(--vert-m); }
@@ -640,6 +642,7 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
       <input type="text" class="search-input" id="rechercheDevis" placeholder="🔍 Client, n°, objet…" oninput="afficherListeDevis()" style="max-width:200px">
       <button class="btn btn-vert" onclick="nouveauDevis()">+ Devis</button>
     </div>
+    <div class="ch-tri tri-devis" id="triDevis"></div>
     <div id="listeDevis" class="alpha-section"></div>
   </div>
   <div id="vueEditeurDevis" style="display:none"></div>
@@ -3729,6 +3732,8 @@ function majBoutonAProgrammer() {
 }
 
 // --- Liste ---
+var triDevis = (function() { try { return localStorage.getItem('pdo_tri_devis') || 'recent'; } catch (e) { return 'recent'; } })();
+function changerTriDevis(t) { triDevis = t; try { localStorage.setItem('pdo_tri_devis', t); } catch (e) {} afficherListeDevis(); }
 function afficherListeDevis() {
   document.getElementById('vueEditeurDevis').style.display = 'none';
   document.getElementById('vueListeDevis').style.display = 'block';
@@ -3739,7 +3744,12 @@ function afficherListeDevis() {
     else if (filtreDevis !== 'tous' && d.statut !== filtreDevis) return false;
     var t = ((d.numero || '') + ' ' + nomClient(clientDe(d.client_id)) + ' ' + (d.objet || '')).toLowerCase();
     return !q || t.indexOf(q) >= 0;
-  }).sort(function(a, b) { return (b.date_devis || '').localeCompare(a.date_devis || '') || (b.numero || '').localeCompare(a.numero || ''); });
+  }).sort(function(a, b) {
+    if (triDevis === 'alpha') return nomClient(clientDe(a.client_id)).localeCompare(nomClient(clientDe(b.client_id)), 'fr', { sensitivity: 'base' }) || (b.numero || '').localeCompare(a.numero || '');
+    return (b.modifie_le || b.cree_le || '').localeCompare(a.modifie_le || a.cree_le || '') || (b.date_devis || '').localeCompare(a.date_devis || '') || (b.numero || '').localeCompare(a.numero || '');
+  });
+  document.getElementById('triDevis').innerHTML = '<span>Trier :</span><button class="' + (triDevis === 'recent' ? 'on' : '') + '" title="Dernière mise à jour en premier" onclick="changerTriDevis(\'recent\')">🕒 Récents</button>'
+    + '<button class="' + (triDevis === 'alpha' ? 'on' : '') + '" title="Par nom de client" onclick="changerTriDevis(\'alpha\')">A→Z</button>';
   var el = document.getElementById('listeDevis');
   if (!liste.length) { el.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:20px">Aucun devis.</p>'; return; }
   el.innerHTML = '<div class="clients-list">' + liste.map(function(d) {
@@ -3896,7 +3906,7 @@ function enregistrerDevis(rester) {
       }).catch(function() { showToast('Création impossible sans réseau.'); return false; });
   }
   var i = (DB.devis || []).findIndex(function(x) { return x.id === d.id; });
-  var copie = Object.assign({}, DB.devis[i] || {}, row);
+  var copie = Object.assign({}, DB.devis[i] || {}, row, { modifie_le: new Date().toISOString() });
   if (i >= 0) DB.devis[i] = copie; else DB.devis.push(copie);
   devisCourant = JSON.parse(JSON.stringify(copie));
   saveLocal();
