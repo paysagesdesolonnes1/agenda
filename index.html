@@ -474,15 +474,40 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 }
 @media (max-width: 380px) { #page-agenda .toolbar { gap:5px !important; } #page-agenda .toolbar .btn { padding-left:9px !important; padding-right:9px !important; } }
 /* Le mot « Chantiers » toujours en jaune */
-:root { --jaune-ch: #e2a800; }
+:root { --jaune-ch: #d9731a; }
 .mot-chantier, .nav-tab.mot-chantier, .nav-tab.mot-chantier.active, .nav-titre.mot-chantier { color: var(--jaune-ch) !important; }
 .nav-tab.mot-chantier.active { border-bottom-color: var(--jaune-ch) !important; }
-@media (max-width: 640px) { .nav-tab.mot-chantier.active { border-left-color: var(--jaune-ch) !important; background:#fff6d6 !important; } }
+@media (max-width: 640px) { .nav-tab.mot-chantier.active { border-left-color: var(--jaune-ch) !important; background:#fdeee0 !important; } }
 /* Agenda de Nico : liseré bleu pour ne pas le confondre avec l'agenda principal */
-#page-agenda.agenda-nico .toolbar { border-top:3px solid #3b7dd8; }
-#page-agenda.agenda-nico #titreAgenda::before { content:'Agenda Nico · '; color:#3b7dd8; }
+#page-agenda.agenda-nico .toolbar { border-top:3px solid #23868a; }
+#page-agenda.agenda-nico #titreAgenda::before { content:'Agenda Nico · '; color:#23868a; }
 @media (max-width: 640px) { #page-agenda.agenda-nico #titreAgenda::before { content:none; } }
 body:not(.compte-nico) .reserve-nico { display:none !important; }
+/* Une couleur sobre par onglet */
+.nav-tab[data-page="agenda"], .nav-tab[data-page="agenda"].active, .nav-titre[data-page="agenda"] { color:#3f8f1f !important; }
+.nav-tab[data-page="agenda"].active { border-bottom-color:#3f8f1f !important; }
+@media (max-width: 640px) { .nav-tab[data-page="agenda"].active { border-left-color:#3f8f1f !important; background:#eaf4e2 !important; } }
+.nav-tab[data-page="agenda-nico"], .nav-tab[data-page="agenda-nico"].active, .nav-titre[data-page="agenda-nico"] { color:#23868a !important; }
+.nav-tab[data-page="agenda-nico"].active { border-bottom-color:#23868a !important; }
+@media (max-width: 640px) { .nav-tab[data-page="agenda-nico"].active { border-left-color:#23868a !important; background:#e1f2f2 !important; } }
+.nav-tab[data-page="fil"], .nav-tab[data-page="fil"].active, .nav-titre[data-page="fil"] { color:#d9731a !important; }
+.nav-tab[data-page="fil"].active { border-bottom-color:#d9731a !important; }
+@media (max-width: 640px) { .nav-tab[data-page="fil"].active { border-left-color:#d9731a !important; background:#fdeee0 !important; } }
+.nav-tab[data-page="devis"], .nav-tab[data-page="devis"].active, .nav-titre[data-page="devis"] { color:#2f6db5 !important; }
+.nav-tab[data-page="devis"].active { border-bottom-color:#2f6db5 !important; }
+@media (max-width: 640px) { .nav-tab[data-page="devis"].active { border-left-color:#2f6db5 !important; background:#e4eef9 !important; } }
+.nav-tab[data-page="clients"], .nav-tab[data-page="clients"].active, .nav-titre[data-page="clients"] { color:#7a55a6 !important; }
+.nav-tab[data-page="clients"].active { border-bottom-color:#7a55a6 !important; }
+@media (max-width: 640px) { .nav-tab[data-page="clients"].active { border-left-color:#7a55a6 !important; background:#efe8f7 !important; } }
+.nav-tab[data-page="equipe"], .nav-tab[data-page="equipe"].active, .nav-titre[data-page="equipe"] { color:#a0583a !important; }
+.nav-tab[data-page="equipe"].active { border-bottom-color:#a0583a !important; }
+@media (max-width: 640px) { .nav-tab[data-page="equipe"].active { border-left-color:#a0583a !important; background:#f6e9e2 !important; } }
+.nav-tab[data-page="moi"], .nav-tab[data-page="moi"].active, .nav-titre[data-page="moi"] { color:#a0583a !important; }
+.nav-tab[data-page="moi"].active { border-bottom-color:#a0583a !important; }
+@media (max-width: 640px) { .nav-tab[data-page="moi"].active { border-left-color:#a0583a !important; background:#f6e9e2 !important; } }
+.nav-tab[data-page="params"], .nav-tab[data-page="params"].active, .nav-titre[data-page="params"] { color:#5f6670 !important; }
+.nav-tab[data-page="params"].active { border-bottom-color:#5f6670 !important; }
+@media (max-width: 640px) { .nav-tab[data-page="params"].active { border-left-color:#5f6670 !important; background:#eceef0 !important; } }
 </style>
 </head>
 <body>
@@ -941,7 +966,7 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
   <img id="photoGrande" alt="" style="max-width:100%;max-height:92vh;border-radius:8px">
 </div>
 
-<div class="overlay" id="overlayCh" onclick="if(event.target===this)fermerModalCh()">
+<div class="overlay" id="overlayCh">
   <div class="modal" id="modalCh"></div>
 </div>
 
@@ -1240,6 +1265,7 @@ function ouvrirAgenda(mode) {
   renderAgenda();
 }
 function showPage(id, noHistory) {
+  setTimeout(function() { var tn = document.getElementById('navTitre'); if (tn) tn.setAttribute('data-page', id === 'agenda' && AGENDA_COURANT === 'nico' ? 'agenda-nico' : id); }, 0);
   // Employés et apprentis : seulement l'agenda et leur calendrier
   if (estEmploye() && (id === 'clients' || id === 'equipe' || id === 'params')) id = 'agenda';
   if (!estEmploye() && id === 'moi') id = 'agenda';
@@ -1250,7 +1276,7 @@ function showPage(id, noHistory) {
   var onglet = document.querySelector('.nav-tab[data-page="' + (id === 'agenda' && AGENDA_COURANT === 'nico' ? 'agenda-nico' : id) + '"]');
   if (onglet) onglet.classList.add('active');
   var pa = document.getElementById('page-agenda'); if (pa) pa.classList.toggle('agenda-nico', AGENDA_COURANT === 'nico');
-  var titreNav = document.getElementById('navTitre'); if (titreNav && onglet) { titreNav.textContent = onglet.textContent; titreNav.classList.toggle('mot-chantier', id === 'fil'); }
+  var titreNav = document.getElementById('navTitre'); if (titreNav && onglet) { titreNav.textContent = onglet.textContent; titreNav.classList.remove('mot-chantier'); }
   fermerMenu();
   if (id === 'moi') { afficherMonCalendrier(); return; }
   if(id==='clients'){ document.getElementById('vueFiche').style.display='none'; document.getElementById('vueClients').style.display='block'; afficherClients(); }
@@ -2384,12 +2410,12 @@ function loadLocal(){
 // ══════════════════════════════════════
 //  FERMETURE MODALS AU CLIC OVERLAY
 // ══════════════════════════════════════
-document.getElementById('overlayC').addEventListener('click',function(e){if(e.target===this)fermerModalC();});
-document.getElementById('overlayClient').addEventListener('click',function(e){if(e.target===this)fermerModalClient();});
+// overlayC : ne se ferme plus au clic à côté (on perdait la saisie) — boutons Annuler / Enregistrer
+// overlayClient : ne se ferme plus au clic à côté (on perdait la saisie) — boutons Annuler / Enregistrer
 document.addEventListener('click',function(e){if(!e.target.closest('[style*="position:relative"]'))document.getElementById('acList').style.display='none';});
-document.getElementById('overlayDevis').addEventListener('click',function(e){if(e.target===this)fermerModalDevis();});
-document.getElementById('overlayPersonne').addEventListener('click',function(e){if(e.target===this)fermerModalPersonne();});
-document.getElementById('overlayPeriode').addEventListener('click',function(e){if(e.target===this)fermerModalPeriode();});
+// overlayDevis : ne se ferme plus au clic à côté (on perdait la saisie) — boutons Annuler / Enregistrer
+// overlayPersonne : ne se ferme plus au clic à côté (on perdait la saisie) — boutons Annuler / Enregistrer
+// overlayPeriode : ne se ferme plus au clic à côté (on perdait la saisie) — boutons Annuler / Enregistrer
 document.getElementById('overlayListeDevis').addEventListener('click',function(e){if(e.target===this)fermerListeDevis();});
 
 // ══════════════════════════════════════
