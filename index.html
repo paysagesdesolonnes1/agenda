@@ -2,6 +2,12 @@
 <html lang="fr">
 <head>
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#3f8f1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda PdO">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>PdO — Agenda & Clients</title>
@@ -549,6 +555,7 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
   <div style="padding:10px 14px;border-bottom:1px solid var(--border);font-weight:600;display:flex;justify-content:space-between;align-items:center">
     Rappels <button onclick="toggleRappels()" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--gris)">×</button>
   </div>
+  <div id="notifZone" style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px"></div>
   <div id="rappelsList"></div>
 </div>
 
@@ -771,6 +778,9 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
   <div id="btnMapsCreneauContainer"></div>
 </div>
     <div class="fg"><label>Remarques</label><textarea id="inputNote" rows="2" placeholder="Notes, observations..."></textarea></div>
+    <div class="fg"><label>Rappel sur le téléphone</label>
+      <select id="inputRappel"><option value="">Pas de rappel</option><option value="0">Au début du créneau</option><option value="15">15 min avant</option><option value="30">30 min avant</option><option value="60">1 h avant</option><option value="120">2 h avant</option><option value="1440">La veille (24 h avant)</option></select>
+    </div>
     <div class="fg reserve-nico"><label>Agenda</label>
       <select id="inputAgenda"><option value="principal">Agenda principal</option><option value="nico">Agenda Nico (rendez-vous)</option></select>
     </div>
@@ -1550,6 +1560,7 @@ function ouvrirNouveauCreneau(dateStr, heure) {
   document.getElementById('fgStatut').style.display='block';
   document.getElementById('inputStatut').value='planifie';
   document.getElementById('inputAgenda').value = AGENDA_COURANT;
+  document.getElementById('inputRappel').value = '';
   document.getElementById('btnSuppC').style.display='none';
   renderTaches(); equipeCreneau = (estEmploye() && DB.personneId) ? [DB.personneId] : []; peuplerTagPredefs();
   peuplerDevisCreneau(null);
@@ -1644,6 +1655,7 @@ function ouvrirCreneau(id) {
   document.getElementById('inputNote').value=iv.note||'';
   document.getElementById('inputStatut').value=iv.statut||'planifie';
   document.getElementById('inputAgenda').value = agendaDe(iv);
+  document.getElementById('inputRappel').value = iv.rappelMin == null ? '' : String(iv.rappelMin);
   document.getElementById('fgStatut').style.display='block';
   document.getElementById('btnSuppC').style.display='inline-block';
   renderTaches(); equipeCreneau = equipeDe(iv); peuplerTagPredefs();
@@ -1771,6 +1783,7 @@ function sauvegarderCreneau(statutForce, enchainer){
   iv.nbApprentis=lireCompteur('inputNbApprentis');
   iv.statut=statutForce||document.getElementById('inputStatut').value||'planifie';
   if (!estEmploye()) iv.agenda = document.getElementById('inputAgenda').value || 'principal'; else if (!iv.agenda) iv.agenda = 'principal';
+  var rp = document.getElementById('inputRappel').value; iv.rappelMin = rp === '' ? null : parseInt(rp, 10);
   if(creneauCourant){var idx=DB.interventions.findIndex(function(x){return x.id===iv.id;});DB.interventions[idx]=iv;}
   else DB.interventions.push(iv);
   saveLocal(); renderAgenda(); syncSave('intervention',iv);
@@ -2107,7 +2120,64 @@ function calculerRappels(){
   if(!raps.length){ list.innerHTML = '<p style="padding:14px;color:#5F5E5A;font-size:13px">Aucun créneau à venir.</p>'; return; }
   list.innerHTML = raps.map(function(iv){ var c = DB.clients.find(function(x){return x.id === iv.clientId;}); var nom = c ? c.nom + (c.prenom ? ' ' + c.prenom : '') : iv.nomLibre || '?'; return '<div style="padding:10px 14px;border-bottom:1px solid #f0ede7;cursor:pointer" onclick="ouvrirCreneau(\''+iv.id+'\');toggleRappels()"><div style="font-weight:500;font-size:13px">'+nom+' – '+(iv.taches||[]).join(', ')+'</div><div style="font-size:12px;color:#3B6D11">'+(iv.date===auj?'Aujourd\'hui':'Demain')+' à '+(iv.heureDebut||'?')+'</div></div>'; }).join('');
 }
-function toggleRappels(){document.getElementById('rappelsPanel').classList.toggle('open');calculerRappels();}
+function toggleRappels(){document.getElementById('rappelsPanel').classList.toggle('open');calculerRappels();dessinerNotifZone();}
+// ══════════════════════════════════════
+//  NOTIFICATIONS SUR LE TÉLÉPHONE (rappels des créneaux, même appli fermée)
+// ══════════════════════════════════════
+var URL_RAPPELS = 'https://bflforeyyvfapbfqnizw.supabase.co/functions/v1/rappels';
+function notifPossible() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function estEcranAccueil() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+function estIphone() { return /iPhone|iPad|iPod/.test(navigator.userAgent); }
+if ('serviceWorker' in navigator) { window.addEventListener('load', function() { navigator.serviceWorker.register('sw.js').catch(function() {}); }); }
+function abonnementActuel() {
+  if (!notifPossible()) return Promise.resolve(null);
+  return Promise.race([navigator.serviceWorker.ready.then(function(r) { return r.pushManager.getSubscription(); }), new Promise(function(ok) { setTimeout(function() { ok(null); }, 2500); })]);
+}
+function dessinerNotifZone() {
+  var z = document.getElementById('notifZone'); if (!z) return;
+  if (!notifPossible()) {
+    z.innerHTML = estIphone() && !estEcranAccueil()
+      ? '📲 Pour recevoir les rappels sur iPhone : ouvrez l\'agenda depuis son icône sur l\'écran d\'accueil (Partager → « Sur l\'écran d\'accueil »).'
+      : 'Les notifications ne sont pas possibles sur cet appareil.';
+    return;
+  }
+  abonnementActuel().then(function(ab) {
+    if (ab && Notification.permission === 'granted') z.innerHTML = '🔔 Rappels activés sur cet appareil. <button class="btn btn-sm" style="margin-left:6px" onclick="desactiverNotifications()">Désactiver</button>';
+    else if (Notification.permission === 'denied') z.innerHTML = '🔕 Notifications refusées pour l\'agenda. Autorisez-les dans les réglages du téléphone, puis revenez ici.';
+    else z.innerHTML = '<button class="btn btn-vert btn-sm" onclick="activerNotifications()">🔔 Activer les rappels sur cet appareil</button>'
+      + (estIphone() && !estEcranAccueil() ? '<div style="font-size:11px;color:var(--texte-s);margin-top:4px">Sur iPhone : ouvrez l\'agenda depuis l\'écran d\'accueil.</div>' : '');
+  });
+}
+function b64VersOctets(b) {
+  var p = '='.repeat((4 - b.length % 4) % 4), s = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) o[i] = s.charCodeAt(i);
+  return o;
+}
+function activerNotifications() {
+  if (!navigator.onLine) { showToast('Pas de réseau.'); return; }
+  Notification.requestPermission().then(function(perm) {
+    if (perm !== 'granted') { dessinerNotifZone(); throw new Error('refus'); }
+    return fetch(URL_RAPPELS + '?cle=publique').then(function(r) { return r.json(); });
+  }).then(function(k) {
+    return navigator.serviceWorker.ready.then(function(reg) {
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64VersOctets(k.publique) });
+    });
+  }).then(function(ab) {
+    var j = ab.toJSON();
+    return fetch(DB.supabaseUrl + '/rest/v1/rpc/abonner_notifications', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }) })
+      .then(function(r) { if (!r.ok) throw new Error('enregistrement ' + r.status); });
+  }).then(function() { showToast('Rappels activés sur cet appareil.'); dessinerNotifZone(); })
+    .catch(function(e) { if (e.message !== 'refus') showToast('Activation impossible (' + e.message + ').'); });
+}
+function desactiverNotifications(silencieux) {
+  return abonnementActuel().then(function(ab) {
+    if (!ab) return;
+    var ep = ab.endpoint;
+    return ab.unsubscribe().then(function() {
+      return fetch(DB.supabaseUrl + '/rest/v1/rpc/desabonner_notifications', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_endpoint: ep }) });
+    });
+  }).catch(function() {}).then(function() { if (!silencieux) { showToast('Rappels désactivés sur cet appareil.'); dessinerNotifZone(); } });
+}
 
 // ══════════════════════════════════════
 //  SYNC SUPABASE
@@ -2214,6 +2284,7 @@ function syncSave(type, data) {
       equipe: d.equipe || [],
       heures_taches: d.heuresTaches || {},
       agenda: d.agenda === 'nico' ? 'nico' : 'principal',
+      rappel_min: d.rappelMin == null ? null : d.rappelMin,
       devis_id: d.devisId || null
     };
     executer({ cle: 'interventions:' + row.id, methode: 'POST', chemin: 'interventions', corps: [row] });
@@ -2252,6 +2323,7 @@ function _parseInterventions(list) {
     iv.equipe     = Array.isArray(iv.equipe) ? iv.equipe : [];
     iv.heuresTaches = iv.heures_taches && typeof iv.heures_taches === 'object' ? iv.heures_taches : {};
     iv.agenda = iv.agenda === 'nico' ? 'nico' : 'principal';
+    iv.rappelMin = iv.rappel_min == null ? null : iv.rappel_min;
     iv.nbOuvriers  = iv.nb_ouvriers || 0;
     iv.nbApprentis = iv.nb_apprentis || 0;
     iv.devisId     = iv.devis_id || null;
@@ -4256,7 +4328,7 @@ document.addEventListener('keydown', function(e) {
   function seDeconnecter() {
     if (!confirm('Se déconnecter ? Les données gardées sur cet appareil seront effacées.')) return;
     if (FILE_ATTENTE.length && !confirm(FILE_ATTENTE.length + ' modification(s) pas encore envoyée(s) seront perdues. Continuer ?')) return;
-    supabaseClient.auth.signOut().finally(function() {
+    desactiverNotifications(true).then(function() { return supabaseClient.auth.signOut(); }).finally(function() {
       localStorage.removeItem('paysages_db');
       localStorage.removeItem('pdo_file');
       location.reload();
