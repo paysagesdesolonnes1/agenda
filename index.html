@@ -384,6 +384,9 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .ch-chips::-webkit-scrollbar { display:none; }
 .ch-chips button { flex:none; border:1px solid var(--border); background:white; border-radius:20px; padding:6px 13px; font-size:12.5px; font-weight:500; cursor:pointer; color:var(--texte); }
 .ch-chips button.on { background:var(--vert); border-color:var(--vert); color:white; font-weight:600; }
+.ch-tri { display:flex; align-items:center; justify-content:flex-end; gap:6px; max-width:760px; margin:-4px auto 8px; font-size:12px; color:var(--texte-doux, #777); }
+.ch-tri button { border:1px solid var(--border); background:white; border-radius:20px; padding:4px 11px; font-size:12px; cursor:pointer; color:var(--texte); }
+.ch-tri button.on { background:#d9731a; border-color:#d9731a; color:white; font-weight:600; }
 #listeFils { max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:8px; }
 .ch-carte { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; cursor:pointer; font:inherit; color:inherit; }
 .ch-carte:active { background:var(--vert-c); border-color:var(--vert-m); }
@@ -621,6 +624,7 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
     <div class="ch-recherche"><input type="text" class="search-input" id="rechercheFil" placeholder="Chercher un chantier" oninput="dessinerListeFils()">
       <button class="btn btn-vert reserve-cogerant" onclick="editerChantier()">Nouveau</button></div>
     <div class="ch-chips" id="chipsStatutCh"></div>
+    <div class="ch-tri" id="triCh"></div>
     <div id="listeFils"></div>
   </div>
   <div id="vueFil" style="display:none"></div>
@@ -3176,18 +3180,26 @@ function afficherListeFils() {
       dessinerListeFils();
     }).catch(function() {});
 }
+var triCh = (function() { try { return localStorage.getItem('pdo_tri_ch') || 'recent'; } catch (e) { return 'recent'; } })();
+function changerTriCh(t) { triCh = t; try { localStorage.setItem('pdo_tri_ch', t); } catch (e) {} dessinerListeFils(); }
+function activiteCh(c) {
+  var d = c.modifie_le || c.cree_le || '', f = resumeFils[c.id] ? resumeFils[c.id].cree_le : '';
+  return f > d ? f : d;
+}
 function dessinerListeFils() {
   document.getElementById('chipsStatutCh').innerHTML = ['Actifs'].concat(STATUTS_CH, ['Tous']).map(function(s) {
     return '<button class="' + (s === filtreStatutCh ? 'on' : '') + '" onclick="filtreStatutCh=\'' + s + '\';dessinerListeFils()">' + s + '</button>';
   }).join('');
+  document.getElementById('triCh').innerHTML = '<span>Trier :</span><button class="' + (triCh === 'recent' ? 'on' : '') + '" title="Dernière mise à jour en premier" onclick="changerTriCh(\'recent\')">🕒 Récents</button>'
+    + '<button class="' + (triCh === 'alpha' ? 'on' : '') + '" title="Ordre alphabétique" onclick="changerTriCh(\'alpha\')">A→Z</button>';
   var q = (document.getElementById('rechercheFil').value || '').toLowerCase().trim();
   var liste = (DB.chantiers || []).filter(function(c) {
     if (filtreStatutCh === 'Actifs' ? c.statut === 'Terminé' : (filtreStatutCh !== 'Tous' && c.statut !== filtreStatutCh)) return false;
     var cl = clientDe(c.client_id);
     return !q || [c.nom, c.type, nomClient(cl), cl && cl.adresse].join(' ').toLowerCase().indexOf(q) >= 0;
   }).sort(function(a, b) {
-    var da = resumeFils[a.id] ? resumeFils[a.id].cree_le : a.cree_le || '', db = resumeFils[b.id] ? resumeFils[b.id].cree_le : b.cree_le || '';
-    return db.localeCompare(da);
+    if (triCh === 'alpha') return (a.nom || '').localeCompare(b.nom || '', 'fr', { sensitivity: 'base' });
+    return activiteCh(b).localeCompare(activiteCh(a));
   });
   var el = document.getElementById('listeFils');
   if (!liste.length) {
@@ -3195,7 +3207,7 @@ function dessinerListeFils() {
     return;
   }
   el.innerHTML = liste.map(function(c) {
-    var r = resumeFils[c.id], cl = clientDe(c.client_id), d = r ? new Date(r.cree_le) : null;
+    var r = resumeFils[c.id], cl = clientDe(c.client_id), act = activiteCh(c), d = act ? new Date(act) : null;
     var apercu = r ? (r.photo ? '📷 Photo ' : r.doc ? '📄 Document ' : '') + (r.texte || '') : (cl && cl.adresse) || c.type;
     return '<button class="ch-carte" onclick="ouvrirChantier(\'' + c.id + '\')"><span class="initiales">' + escHtml(initialesCh(c.nom)) + '</span>'
       + '<span class="ch-carte-txt"><b>' + escHtml(c.nom) + '</b><span>' + escHtml(apercu) + '</span></span>'
@@ -3471,7 +3483,7 @@ function editerChantier(id, clientId) {
     var n = document.getElementById('chNom').value.trim() || (nomClient(cl) + (typesCh.length ? ', ' + typesCh[0].toLowerCase() : ''));
     var row = { id: c.id, client_id: cid, nom: n, type: typesCh.join(', '), statut: document.getElementById('chStatut').value, notes: document.getElementById('chNotes').value.trim() };
     var i = (DB.chantiers || []).findIndex(function(x) { return x.id === c.id; });
-    var complet = Object.assign({}, c, row, { cree_le: c.cree_le || new Date().toISOString() });
+    var complet = Object.assign({}, c, row, { cree_le: c.cree_le || new Date().toISOString(), modifie_le: new Date().toISOString() });
     if (i >= 0) DB.chantiers[i] = complet; else DB.chantiers = (DB.chantiers || []).concat([complet]);
     saveLocal();
     executer({ cle: 'chantiers:' + c.id, methode: 'POST', chemin: 'chantiers', corps: [row] });
