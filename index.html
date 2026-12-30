@@ -482,6 +482,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 #page-agenda.agenda-nico .toolbar { border-top:3px solid #3b7dd8; }
 #page-agenda.agenda-nico #titreAgenda::before { content:'Agenda Nico · '; color:#3b7dd8; }
 @media (max-width: 640px) { #page-agenda.agenda-nico #titreAgenda::before { content:none; } }
+body:not(.compte-nico) .reserve-nico { display:none !important; }
 </style>
 </head>
 <body>
@@ -506,7 +507,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   <div class="nav-logo">🌿 Paysages des Olonnes</div>
   <div class="nav-tabs">
     <div class="nav-tab active" data-page="agenda" onclick="ouvrirAgenda('principal')">Agenda</div>
-    <div class="nav-tab reserve-cogerant" data-page="agenda-nico" onclick="ouvrirAgenda('nico')">Agenda Nico</div>
+    <div class="nav-tab reserve-nico" data-page="agenda-nico" onclick="ouvrirAgenda('nico')">Agenda Nico</div>
     <div class="nav-tab mot-chantier" data-page="fil" onclick="showPage('fil')">Chantiers</div>
     <div class="nav-tab reserve-cogerant" data-page="devis" onclick="showPage('devis')">Devis</div>
     <div class="nav-tab reserve-cogerant" data-page="clients" onclick="showPage('clients')">Répertoire</div>
@@ -745,7 +746,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
   <div id="btnMapsCreneauContainer"></div>
 </div>
     <div class="fg"><label>Remarques</label><textarea id="inputNote" rows="2" placeholder="Notes, observations..."></textarea></div>
-    <div class="fg reserve-cogerant"><label>Agenda</label>
+    <div class="fg reserve-nico"><label>Agenda</label>
       <select id="inputAgenda"><option value="principal">Agenda principal</option><option value="nico">Agenda Nico (rendez-vous)</option></select>
     </div>
     <div class="fg" id="fgStatut"><label>Statut</label>
@@ -1013,6 +1014,8 @@ function chargerAcces() {
 function appliquerRole() {
   var emp = estEmploye();
   document.body.classList.toggle('mode-employe', emp);
+  document.body.classList.toggle('compte-nico', estCompteNico() && !emp);
+  if (!estCompteNico()) AGENDA_COURANT = 'principal';
   document.getElementById('titreNotes').textContent = emp ? '📝 Mes notes' : '📝 Notes';
   var actif = document.querySelector('.page.active');
   if (emp && actif && (actif.id === 'page-clients' || actif.id === 'page-params' || (actif.id === 'page-equipe' && !document.querySelector('.nav-tab[data-page="moi"].active')))) showPage('agenda', true);
@@ -1051,7 +1054,8 @@ function afficherMonCalendrier() {
 }
 
 // Préparer l'appareil pour la personne qui se connecte
-function preparerUtilisateur(uid) {
+function preparerUtilisateur(uid, email) {
+  try { localStorage.setItem('pdo_email', String(email || '').toLowerCase()); } catch (e) {}
   var cache = null;
   try { cache = JSON.parse(localStorage.getItem('paysages_db') || 'null'); } catch(e) {}
   if (cache && cache.uid !== uid) {
@@ -1225,10 +1229,12 @@ document.addEventListener('click', function(e) { var n = document.getElementById
 // Deux agendas : le principal, et celui de Nico pour ses rendez-vous.
 // Les créneaux sont les mêmes données partout (clients, bilans, heures) ; seul l'affichage est séparé.
 var AGENDA_COURANT = 'principal';
-try { if (localStorage.getItem('pdo_agenda') === 'nico') AGENDA_COURANT = 'nico'; } catch (e) {}
+// L'Agenda Nico n'est visible que pour le compte nico@paysagesdesolonnes.fr
+function estCompteNico() { try { return localStorage.getItem('pdo_email') === 'nico@paysagesdesolonnes.fr'; } catch (e) { return false; } }
+try { if (estCompteNico() && localStorage.getItem('pdo_agenda') === 'nico') AGENDA_COURANT = 'nico'; } catch (e) {}
 function agendaDe(iv) { return iv && iv.agenda === 'nico' ? 'nico' : 'principal'; }
 function ouvrirAgenda(mode) {
-  AGENDA_COURANT = mode === 'nico' ? 'nico' : 'principal';
+  AGENDA_COURANT = mode === 'nico' && estCompteNico() ? 'nico' : 'principal';
   try { localStorage.setItem('pdo_agenda', AGENDA_COURANT); } catch (e) {}
   showPage('agenda');
   renderAgenda();
@@ -1951,12 +1957,14 @@ function sauvegarderClient(){
   showToast(clientCourant?'Client mis à jour.':'Client créé !');
 }
 
-function supprimerClient(){
-  if(!clientCourant||!confirm('Supprimer ce client et ses interventions ?')) return;
+function supprimerClient(sansConfirm){
+  if(!clientCourant||(!sansConfirm&&!confirm('Supprimer ce client et ses interventions ?'))) return;
   var idSupp = clientCourant.id;
+  DB.chantiers=(DB.chantiers||[]).filter(function(x){return x.client_id!==idSupp;});
   DB.clients=DB.clients.filter(function(x){return x.id!==idSupp;});
   DB.interventions=DB.interventions.filter(function(x){return x.clientId!==idSupp;});
   saveLocal(); fermerModalClient(); retourClients();
+  executer({ cle: 'chantiers-client:' + idSupp, methode: 'DELETE', chemin: 'chantiers?client_id=eq.' + encodeURIComponent(idSupp) });
   syncDeleteInterventionsClient(idSupp); // d'abord ses créneaux dans Supabase...
   syncDelete('client', idSupp);          // ...puis le client
   showToast('Client supprimé.');
@@ -3332,6 +3340,7 @@ function editerChantier(id, clientId) {
     + '<div class="fr2"><div class="fg"><label>Type de travaux</label><select id="chType">' + TYPES_CH.map(function(t) { return '<option' + (t === c.type ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>'
     + '<div class="fg"><label>Statut</label><select id="chStatut">' + STATUTS_CH.map(function(t) { return '<option' + (t === c.statut ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div></div>'
     + '<div class="fg"><label>Notes (accès, code, consignes)</label><textarea id="chNotes" rows="3">' + escHtml(c.notes || '') + '</textarea></div>'
+    + (id && c.client_id ? '<div style="margin:6px 0 2px;text-align:right"><button class="btn btn-sm" style="color:var(--rouge);border-color:var(--rouge)" onclick="supprimerClientDepuisChantier(\'' + c.client_id + '\')">🗑 Supprimer le client</button></div>' : '')
     + '<div class="modal-actions">' + (id ? '<button class="btn btn-rouge" onclick="supprimerChantier(\'' + id + '\')">Supprimer</button>' : '') + '<button class="btn" onclick="fermerModalCh()">Annuler</button><button class="btn btn-vert" id="chOk">Enregistrer</button></div>');
   document.getElementById('chOk').onclick = function() {
     var cid = document.getElementById('chClient').value, cl = clientDe(cid);
@@ -3353,6 +3362,18 @@ function supprimerChantier(id) {
   DB.chantiers = (DB.chantiers || []).filter(function(x) { return x.id !== id; }); saveLocal();
   executer({ cle: 'chantiers:' + id, methode: 'DELETE', chemin: 'chantiers?id=eq.' + encodeURIComponent(id) });
   fermerModalCh(); showPage('fil'); showToast('Chantier supprimé.');
+}
+// Depuis un chantier : supprimer le client (avec ses chantiers et ses créneaux)
+function supprimerClientDepuisChantier(cid) {
+  var c = DB.clients.find(function(x) { return x.id === cid; });
+  if (!c) { showToast('Client introuvable.'); return; }
+  var nbCh = (DB.chantiers || []).filter(function(x) { return x.client_id === cid; }).length;
+  var nbIv = DB.interventions.filter(function(x) { return x.clientId === cid; }).length;
+  if (!confirm('Supprimer définitivement le client « ' + nomClient(c) + ' » ?\n\nSeront aussi effacés : ' + nbCh + ' chantier(s) avec leur fil, tâches et rapports, et ' + nbIv + ' créneau(x).\n\nCette action ne peut pas être annulée.')) return;
+  fermerModalCh();
+  clientCourant = c;
+  supprimerClient(true);
+  showPage('fil');
 }
 function nouveauClientPourFil() {
   fermerModalCh();
@@ -4188,7 +4209,7 @@ document.addEventListener('keydown', function(e) {
       document.getElementById('loginScreen').style.display = 'none';
       viderFile(); syncMaintenant();
     } else {
-      preparerUtilisateur(data.session.user.id);
+      preparerUtilisateur(data.session.user.id, data.session.user.email);
       location.reload(); // on repart proprement avec le bon compte
     }
   }
@@ -4207,7 +4228,7 @@ document.addEventListener('keydown', function(e) {
     var session = res.data && res.data.session;
     if (session) {
       JETON = session.access_token;
-      preparerUtilisateur(session.user.id);
+      preparerUtilisateur(session.user.id, session.user.email);
       demarrer();
     } else if (!navigator.onLine && localStorage.getItem('paysages_db')) {
       // Pas de réseau sur le chantier : on affiche quand même ce qui est sur l'appareil
