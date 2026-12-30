@@ -514,6 +514,14 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
 .nav-tab[data-page="params"], .nav-tab[data-page="params"].active, .nav-titre[data-page="params"] { color:#5f6670 !important; }
 .nav-tab[data-page="params"].active { border-bottom-color:#5f6670 !important; }
 @media (max-width: 640px) { .nav-tab[data-page="params"].active { border-left-color:#5f6670 !important; background:#eceef0 !important; } }
+/* Boutons du créneau : actions secondaires en haut, Annuler / Enregistrer en bas */
+.actions-c { margin-top:18px; padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px; }
+.actions-c-sec { display:flex; gap:8px; flex-wrap:wrap; }
+.actions-c-sec .btn { flex:1 1 0; min-width:0; justify-content:center; text-align:center; white-space:nowrap; }
+.actions-c-sec .act-supp { color:var(--rouge) !important; border-color:var(--rouge) !important; background:white !important; }
+.actions-c-main { display:flex; gap:10px; }
+.actions-c-main .btn { flex:1; justify-content:center; text-align:center; padding-top:11px; padding-bottom:11px; }
+.actions-c-main .btn-vert { flex:2; }
 </style>
 </head>
 <body>
@@ -792,12 +800,16 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
         <option value="annule">Annulé</option>
       </select>
     </div>
-    <div class="modal-actions">
-      <button class="btn" onclick="fermerModalC()">Annuler</button>
-      <button class="btn btn-rouge" id="btnSuppC" style="display:none" onclick="supprimerCreneau()">Supprimer</button>
-      <button class="btn" id="btnFilC" style="display:none" onclick="var id=clientSel&&clientSel.id;fermerModalC();if(id)ouvrirFil(id)">🏗️ Chantier</button>
-      <button class="btn" id="btnDupliquerC" style="background: var(--gris-c);" onclick="dupliquerCreneau()">Dupliquer</button>
-      <button class="btn btn-vert" id="btnEnregC" onclick="sauvegarderCreneau()">Enregistrer</button>
+    <div class="actions-c">
+      <div class="actions-c-sec">
+        <button class="btn btn-sm act-supp" id="btnSuppC" style="display:none" onclick="supprimerCreneau()">🗑 Supprimer</button>
+        <button class="btn btn-sm" id="btnFilC" style="display:none" onclick="var id=clientSel&&clientSel.id;fermerModalC();if(id)ouvrirFil(id)">🏗️ Chantier</button>
+        <button class="btn btn-sm" id="btnDupliquerC" onclick="dupliquerCreneau()">⧉ Dupliquer</button>
+      </div>
+      <div class="actions-c-main">
+        <button class="btn" onclick="fermerModalC()">Annuler</button>
+        <button class="btn btn-vert" id="btnEnregC" onclick="sauvegarderCreneau()">Enregistrer</button>
+      </div>
     </div>
   </div>
 </div>
