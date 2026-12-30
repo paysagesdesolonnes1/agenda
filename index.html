@@ -3041,6 +3041,18 @@ function supprimerPeriode() {
 // ══════════════════════════════════════
 var BUCKET_PHOTOS = 'photos-chantiers';
 var STATUTS_CH = ['À démarrer', 'En cours', 'En attente', 'Terminé'];
+// Types de travaux d'un chantier : plusieurs possibles, pris dans la liste des tâches prédéfinies
+var typesCh = [];
+function typesDeChantier(c) { return String(c.type || '').split(',').map(function(t) { return t.trim(); }).filter(Boolean); }
+function dessinerTypesCh() {
+  var z = document.getElementById('chTypesChoisis'), sel = document.getElementById('chTypeAjout');
+  if (!z || !sel) return;
+  z.innerHTML = typesCh.length ? typesCh.map(function(t, i) { return '<span class="tache-tag">' + escHtml(t) + '<button onclick="retirerTypeCh(' + i + ')">×</button></span>'; }).join('') : '<span style="font-size:12px;color:var(--texte-s)">Aucun type choisi</span>';
+  var liste = (DB.tachesPredef || []).slice().sort(function(a, b) { return a.localeCompare(b, 'fr'); }).filter(function(t) { return typesCh.indexOf(t) < 0; });
+  sel.innerHTML = '<option value="">+ Ajouter un type de travaux…</option>' + liste.map(function(t) { return '<option>' + escHtml(t) + '</option>'; }).join('');
+}
+function ajouterTypeCh(sel) { if (sel.value && typesCh.indexOf(sel.value) < 0) typesCh.push(sel.value); dessinerTypesCh(); }
+function retirerTypeCh(i) { typesCh.splice(i, 1); dessinerTypesCh(); }
 var TYPES_CH = ['Terrasse', 'Création paysagère', 'Maçonnerie', 'Clôture', 'Allée / accès', 'Élagage', 'Entretien', 'Autre'];
 var TAGS_CH = ['Info', 'Avancement', 'Problème', 'Matériel'];
 var MODELES_RAPPORT = {
@@ -3133,7 +3145,7 @@ function ouvrirChantier(id, noHistory) {
     + '<div id="chContenu" class="ch-contenu"><div class="loading">Chargement…</div></div>'
     + '<div id="chSaisie"><div class="fil-saisie">'
     + '<button class="btn btn-vert" title="Prendre des photos" onclick="ouvrirCamera()">📷</button>'
-    + '<label class="btn fil-btn-photo" title="Photos de la galerie ou PDF">🖼️<input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="envoyerFichiersCh(this)"></label>'
+    + '<label class="btn fil-btn-photo" title="Ajouter un document (PDF) ou des photos de la galerie">📄<input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="envoyerFichiersCh(this)"></label>'
     + '<textarea id="filTexte" rows="1" placeholder="Votre message" oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,120)+\'px\'"></textarea>'
     + '<button class="btn btn-vert fil-envoyer" onclick="envoyerTexteFil()">Envoyer</button></div>'
     + '<div class="fil-options"><select id="filTag">' + TAGS_CH.map(function(t) { return '<option>' + t + '</option>'; }).join('') + '</select>'
@@ -3357,22 +3369,23 @@ function planifierChantier() {
 // --- Créer / modifier un chantier (cogérants) ---
 function editerChantier(id, clientId) {
   if (estEmploye()) return;
-  var c = id ? chantierDe(id) : { id: genId(), client_id: clientId || '', nom: '', type: TYPES_CH[0], statut: STATUTS_CH[0], notes: '' };
+  setTimeout(function() { typesCh = typesDeChantier(chantierDe(id) || {}); dessinerTypesCh(); }, 0);
+  var c = id ? chantierDe(id) : { id: genId(), client_id: clientId || '', nom: '', type: '', statut: STATUTS_CH[0], notes: '' };
   var clients = DB.clients.slice().sort(function(a, b) { return nomClient(a).localeCompare(nomClient(b), 'fr'); });
   modalCh('<h3>' + (id ? 'Modifier le chantier' : 'Nouveau chantier') + '</h3>'
     + '<div class="fg"><label>Client</label><div style="display:flex;gap:6px"><select id="chClient" style="flex:1"><option value="">— Choisir —</option>' + clients.map(function(x) { return '<option value="' + x.id + '"' + (x.id === c.client_id ? ' selected' : '') + '>' + escHtml(nomClient(x)) + '</option>'; }).join('') + '</select>'
     + '<button class="btn btn-sm" onclick="nouveauClientPourFil()">+ Client</button></div></div>'
     + '<div class="fg"><label>Nom du chantier</label><input type="text" id="chNom" placeholder="Ex : Breton, terrasse" value="' + escAttr(c.nom) + '"></div>'
-    + '<div class="fr2"><div class="fg"><label>Type de travaux</label><select id="chType">' + TYPES_CH.map(function(t) { return '<option' + (t === c.type ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>'
-    + '<div class="fg"><label>Statut</label><select id="chStatut">' + STATUTS_CH.map(function(t) { return '<option' + (t === c.statut ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div></div>'
+    + '<div class="fg"><label>Types de travaux</label><div id="chTypesChoisis" style="display:flex;flex-wrap:wrap;margin-bottom:6px"></div><select id="chTypeAjout" onchange="ajouterTypeCh(this)"></select></div>'
+    + '<div class="fg"><label>Statut</label><select id="chStatut">' + STATUTS_CH.map(function(t) { return '<option' + (t === c.statut ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>'
     + '<div class="fg"><label>Notes (accès, code, consignes)</label><textarea id="chNotes" rows="3">' + escHtml(c.notes || '') + '</textarea></div>'
     + (id && c.client_id ? '<div style="margin:6px 0 2px;text-align:right"><button class="btn btn-sm" style="color:var(--rouge);border-color:var(--rouge)" onclick="supprimerClientDepuisChantier(\'' + c.client_id + '\')">🗑 Supprimer le client</button></div>' : '')
     + '<div class="modal-actions">' + (id ? '<button class="btn btn-rouge" onclick="supprimerChantier(\'' + id + '\')">Supprimer</button>' : '') + '<button class="btn" onclick="fermerModalCh()">Annuler</button><button class="btn btn-vert" id="chOk">Enregistrer</button></div>');
   document.getElementById('chOk').onclick = function() {
     var cid = document.getElementById('chClient').value, cl = clientDe(cid);
     if (!cid) { showToast('Choisissez le client.'); return; }
-    var n = document.getElementById('chNom').value.trim() || (nomClient(cl) + ', ' + document.getElementById('chType').value.toLowerCase());
-    var row = { id: c.id, client_id: cid, nom: n, type: document.getElementById('chType').value, statut: document.getElementById('chStatut').value, notes: document.getElementById('chNotes').value.trim() };
+    var n = document.getElementById('chNom').value.trim() || (nomClient(cl) + (typesCh.length ? ', ' + typesCh[0].toLowerCase() : ''));
+    var row = { id: c.id, client_id: cid, nom: n, type: typesCh.join(', '), statut: document.getElementById('chStatut').value, notes: document.getElementById('chNotes').value.trim() };
     var i = (DB.chantiers || []).findIndex(function(x) { return x.id === c.id; });
     var complet = Object.assign({}, c, row, { cree_le: c.cree_le || new Date().toISOString() });
     if (i >= 0) DB.chantiers[i] = complet; else DB.chantiers = (DB.chantiers || []).concat([complet]);
@@ -3523,8 +3536,8 @@ function camDemarrer() {
   });
 }
 function ouvrirCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Appareil photo indisponible : utilisez 🖼️ pour choisir plusieurs photos.'); return; }
-  camDemarrer().catch(function() { camStop(); document.getElementById('camera').style.display = 'none'; showToast('Appareil photo refusé ou indisponible : utilisez 🖼️ pour choisir plusieurs photos.'); });
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Appareil photo indisponible : utilisez 📄 pour choisir des photos ou documents.'); return; }
+  camDemarrer().catch(function() { camStop(); document.getElementById('camera').style.display = 'none'; showToast('Appareil photo refusé ou indisponible : utilisez 📄 pour choisir des photos ou documents.'); });
 }
 function camDeclencher() {
   var v = document.getElementById('camVideo');
