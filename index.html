@@ -988,6 +988,7 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
         <option value="maladie">🤒 Arrêt maladie</option>
         <option value="accident">🩹 Accident du travail</option>
         <option value="absence">⛔ Autre absence</option>
+        <option value="entreprise">🏢 Journée en entreprise (pendant l'école)</option>
       </select>
     </div>
     <div class="fr2">
@@ -1624,8 +1625,9 @@ function absencesDuJourAgenda(ds) {
   var j = new Date(ds + 'T00:00:00').getDay();
   if (!p || j === 0 || j === 6) return [];
   var res = [];
+  var actives = periodesActivesDuJour(p, ds);
   (p.periodes || []).forEach(function(per, idx) {
-    if (per.debut <= ds && ds <= (per.fin || per.debut)) {
+    if (actives.indexOf(per) >= 0) {
       var t = typeAbs(per.type), cle = per.id || ('#' + idx);
       res.push({ id: 'abs:' + cle, absence: true, date: ds, heureDebut: ABS_DEBUT, heureFin: ABS_FIN,
         nomLibre: t.ic + ' ' + t.lib, statut: 'absence abs-' + (TYPES_ABS[per.type] ? per.type : 'absence'),
@@ -2634,8 +2636,15 @@ var TYPES_ABS = {
   conges:   { ic: '🌴', lib: 'Congés',              coul: '#639922' },
   maladie:  { ic: '🤒', lib: 'Arrêt maladie',       coul: '#A32D2D' },
   accident: { ic: '🩹', lib: 'Accident du travail', coul: '#D85A30' },
-  absence:  { ic: '⛔', lib: 'Absence',             coul: '#5F5E5A' }
+  absence:  { ic: '⛔', lib: 'Absence',             coul: '#5F5E5A' },
+  entreprise: { ic: '🏢', lib: 'Journée en entreprise', coul: '#B26B00' }
 };
+// Une « journée en entreprise » annule l'école ce jour-là (l'apprenti est présent)
+function periodesActivesDuJour(p, ds) {
+  var L = (p.periodes || []).filter(function(per) { return per.debut <= ds && ds <= (per.fin || per.debut); });
+  var ent = L.some(function(per) { return per.type === 'entreprise'; });
+  return L.filter(function(per) { return per.type !== 'entreprise' && !(ent && per.type === 'ecole'); });
+}
 var ROLES = { apprenti: 'Apprenti', ouvrier: 'Ouvrier', gerant: 'Cogérant' };
 var personneCourante = null, periodeCouranteIdx = -1;
 
@@ -2645,7 +2654,7 @@ function nomComplet(p) { return (p.prenom ? p.prenom + ' ' : '') + (p.nom || '')
 function addJours(ds, n) { var d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return fmt(d); }
 function fmtCourt(ds) { var d = new Date(ds + 'T00:00:00'); return d.getDate() + ' ' + MOIS[d.getMonth()]; }
 function absenceDuJour(p, ds) {
-  return (p.periodes || []).find(function(per) { return per.debut <= ds && ds <= (per.fin || per.debut); }) || null;
+  return periodesActivesDuJour(p, ds)[0] || null;
 }
 // Jours du lundi au vendredi entre deux dates (option : seulement ceux d'une année)
 function joursOuvres(debut, fin, annee) {
@@ -2892,7 +2901,7 @@ function afficherFichePersonne(id, noHistory) {
     + heuresPersonneHtml(p)
     + (avecCal ? calendrierEcoleHtml(p) : '')
     + (stats ? '<div class="titre-fiche">Bilan ' + annee + ' (jours ouvrés)</div><div class="stats-row" style="max-width:600px;margin:0 auto 16px">' + stats + '</div>' : '')
-    + '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span>' + (avecCal ? 'Congés et absences à venir' : 'À venir / en cours') + '</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalPeriode()">+ Période</button></div>'
+    + '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span>' + (avecCal ? 'Congés, absences et journées en entreprise à venir' : 'À venir / en cours') + '</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalPeriode()">+ Période</button></div>'
     + (aVenir.length ? aVenir.map(item).join('') : vide("Rien de prévu : en entreprise."))
     + '<div class="titre-fiche">Passées</div>'
     + (passees.length ? passees.map(item).join('') : vide('Aucune.'))
