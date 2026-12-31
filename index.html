@@ -996,7 +996,6 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
         <option value="maladie">🤒 Arrêt maladie</option>
         <option value="accident">🩹 Accident du travail</option>
         <option value="absence">⛔ Autre absence</option>
-        <option value="entreprise">🏢 Journée en entreprise (pendant l'école)</option>
       </select>
     </div>
     <div class="fr2">
@@ -3167,6 +3166,7 @@ function ouvrirModalPeriode(idx) {
   if (!personneCourante) return;
   periodeCouranteIdx = (idx === undefined) ? -1 : idx;
   var per = periodeCouranteIdx >= 0 ? personneCourante.periodes[idx] : null;
+  if (per && per.type === 'entreprise') { periodeCouranteIdx = -1; ouvrirJoursEcole(fmt(lundi(new Date(per.debut + 'T00:00:00')))); return; }
   document.getElementById('modalPeriodeTitre').textContent = (per ? 'Modifier — ' : 'Nouvelle période — ') + nomCourt(personneCourante);
   document.getElementById('perType').value = per ? per.type : 'conges';
   document.getElementById('perDebut').value = per ? per.debut : '';
