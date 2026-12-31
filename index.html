@@ -3526,7 +3526,10 @@ function htmlDevisDocs(clientId, chantierId) {
       var u = urlsDevisDocs[d.chemin];
       return '<div class="iv-item" style="cursor:default"><div style="flex:1"><div style="font-weight:600">📑 ' + (u ? '<a href="' + escAttr(u) + '" target="_blank" style="color:var(--vert)">' + escHtml(d.nom) + '</a>' : escHtml(d.nom)) + '</div>'
         + '<div style="font-size:12px;color:var(--texte-s);margin-top:2px">Importé le ' + fmtFr(String(d.cree_le).slice(0, 10)) + (d.auteur_nom ? ' par ' + escHtml(d.auteur_nom) : '') + '</div></div>'
-        + '<button class="btn btn-sm" title="Supprimer" style="color:var(--rouge);border-color:var(--rouge)" onclick="supprimerDevisDoc(\'' + d.id + '\')">🗑</button></div>';
+        + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
+        + (u ? '<a class="btn btn-sm" title="Télécharger" style="text-decoration:none" href="' + escAttr(u + (u.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(nomAvecExtension(d))) + '">⬇️ Télécharger</a>' : '')
+        + '<button class="btn btn-sm" title="Renommer" onclick="renommerDevisDoc(\'' + d.id + '\')">✏️ Renommer</button>'
+        + '<button class="btn btn-sm" title="Supprimer" style="color:var(--rouge);border-color:var(--rouge)" onclick="supprimerDevisDoc(\'' + d.id + '\')">🗑</button></div></div>';
     }).join('') : '<div style="color:#5F5E5A;font-style:italic;font-size:13px;max-width:600px;margin:0 auto 16px;padding:0 10px">Aucun devis importé.</div>');
 }
 function htmlDevisCh() {
@@ -3558,6 +3561,25 @@ function importerDevisDocs(input, clientId, chantierId) {
     });
   });
   suite.then(function() { if (ok) showToast(ok > 1 ? ok + ' devis importés ✓' : 'Devis importé ✓'); return chargerDevisDocs(true); });
+}
+function nomAvecExtension(d) {
+  var ext = (String(d.chemin).match(/\.[a-z0-9]+$/i) || ['.pdf'])[0];
+  var n = String(d.nom || 'Devis').trim();
+  return n.toLowerCase().slice(-ext.length) === ext.toLowerCase() ? n : n + ext;
+}
+function renommerDevisDoc(id) {
+  var d = (DEVIS_DOCS || []).find(function(x) { return x.id === id; });
+  if (!d) return;
+  var ext = (String(d.chemin).match(/\.[a-z0-9]+$/i) || ['.pdf'])[0];
+  var actuel = String(d.nom || '').replace(new RegExp(ext.replace('.', '\\.') + '$', 'i'), '');
+  var nv = prompt('Nouveau nom du devis :', actuel);
+  if (nv == null) return;
+  nv = nv.trim();
+  if (!nv) { showToast('Le nom ne peut pas être vide.'); return; }
+  nv = nomAvecExtension({ nom: nv, chemin: d.chemin });
+  fetch(DB.supabaseUrl + '/rest/v1/devis_docs?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: sbHeaders(), body: JSON.stringify({ nom: nv }) })
+    .then(function(r) { if (!r.ok) throw new Error(); d.nom = nv; rafraichirDevisDocs(); showToast('Renommé ✓'); })
+    .catch(function() { showToast('Renommage impossible (réseau ?).'); });
 }
 function supprimerDevisDoc(id) {
   var d = (DEVIS_DOCS || []).find(function(x) { return x.id === id; });
