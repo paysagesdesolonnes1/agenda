@@ -383,6 +383,7 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .lien-client:hover { text-decoration:underline; }
 .ch-outils { display:flex; gap:6px; flex-wrap:wrap; max-width:760px; margin:8px auto 0; }
 .ch-outils .btn { white-space:nowrap; padding:7px 10px; font-size:12px; }
+.tk-btns { display:flex; gap:6px; align-items:center; }
 .tk-creneau { cursor:pointer; background:#F4F8EE; }
 .tk-cal { width:22px; text-align:center; font-size:17px; flex-shrink:0; }
 .tk-groupe { font-weight:700; color:var(--vert); margin:14px 0 4px; cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
@@ -3381,8 +3382,8 @@ function htmlTaches() {
     var retard = !t.fait && t.echeance && t.echeance < auj;
     return '<div class="tk' + (t.fait ? ' ok' : '') + '"><input type="checkbox" ' + (t.fait ? 'checked' : '') + ' onchange="cocherTache(\'' + t.id + '\',this.checked)" aria-label="Terminée">'
       + '<div><b>' + escHtml(t.texte) + '</b><div class="ch-sous">' + [t.qui && escHtml(nomPers(t.qui)), t.echeance && '<span class="' + (retard ? 'retard' : '') + '">' + (retard ? 'En retard, ' : '') + fmtCourt(t.echeance) + '</span>'].filter(Boolean).join(' · ') + '</div></div>'
-      + (t.fait ? '' : '<button class="btn btn-sm" title="Mettre au planning" onclick="planifierTacheId(\'' + t.id + '\')">📅</button>')
-      + '<button class="btn btn-sm" onclick="editerTache(\'' + t.id + '\')">Modifier</button></div>';
+      + '<div class="tk-btns">' + (t.fait ? '' : '<button class="btn btn-sm" title="Mettre au planning" onclick="planifierTacheId(\'' + t.id + '\')">📅</button>')
+      + '<button class="btn btn-sm" onclick="editerTache(\'' + t.id + '\')">Modifier</button></div></div>';
   }).join('') : '<p class="ch-sous" style="margin-top:12px">Rien à faire pour l\'instant.</p>');
 }
 function enregistrerTache(t) {
