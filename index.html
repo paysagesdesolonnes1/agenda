@@ -3308,7 +3308,9 @@ function signerPhotos(chemins) {
     .catch(function() {});
 }
 function dessinerOngletsCh() {
-  document.getElementById('chOnglets').innerHTML = [['fil', 'Fil'], ['photos', 'Photos'], ['taches', 'Tâches'], ['rapports', 'Rapports'], ['dossier', 'Dossier']].map(function(o) {
+  var onglets = [['fil', 'Fil'], ['photos', 'Photos'], ['taches', 'Tâches'], ['rapports', 'Rapports'], ['dossier', 'Dossier']];
+  if (chantierElagage(chCourant)) onglets.push(['elagage', '🌳 Élagage']);
+  document.getElementById('chOnglets').innerHTML = onglets.map(function(o) {
     return '<button class="' + (o[0] === chOnglet ? 'on' : '') + '" onclick="chOnglet=\'' + o[0] + '\';dessinerOngletsCh();dessinerContenuCh()">' + o[1] + '</button>';
   }).join('');
   document.getElementById('chSaisie').style.display = chOnglet === 'fil' ? '' : 'none';
@@ -3316,7 +3318,7 @@ function dessinerOngletsCh() {
 function dessinerContenuCh() {
   var el = document.getElementById('chContenu');
   if (!el || !chCourant) return;
-  el.innerHTML = { fil: htmlFil, photos: htmlPhotos, taches: htmlTaches, rapports: htmlRapports, dossier: htmlDossier }[chOnglet]();
+  el.innerHTML = ({ fil: htmlFil, photos: htmlPhotos, taches: htmlTaches, rapports: htmlRapports, dossier: htmlDossier, elagage: htmlElagage }[chOnglet] || htmlFil)();
   if (chOnglet === 'fil') descendreFil();
 }
 
@@ -3410,7 +3412,7 @@ function chargerFichesElag(forcer) {
     .then(function(r) { return r.json(); })
     .then(function(j) { elagFiches = j.ok ? (j.rows || []) : []; elagEtat = j.ok ? '' : (j.error === 'code' ? 'code' : 'erreur'); })
     .catch(function() { elagFiches = elagFiches || []; elagEtat = 'reseau'; })
-    .then(function() { elagChargement = false; if (chCourant && chOnglet === 'rapports') dessinerContenuCh(); });
+    .then(function() { elagChargement = false; if (chCourant && (chOnglet === 'rapports' || chOnglet === 'elagage')) dessinerContenuCh(); });
 }
 function fichesElagChantier() {
   var cl = chCourant && clientDe(chCourant.client_id);
@@ -3473,6 +3475,13 @@ function fermerElag() {
   if (f) f.remove();
   document.body.style.overflow = '';
   chargerFichesElag(true);
+}
+
+// --- Onglet Élagage (seulement si le chantier comprend de l'élagage) ---
+function chantierElagage(c) { return !!c && /elag/.test(sansAccent((c.type || '') + ' ' + (c.nom || ''))); }
+function htmlElagage() {
+  chargerFichesElag(false);
+  return '<div class="ch-boutons"><button class="btn btn-elag" onclick="ouvrirElag()">🌳 Nouvelle fiche élagage</button></div>' + htmlFichesElag();
 }
 
 // --- Onglet Rapports ---
@@ -4473,7 +4482,9 @@ function ouvrirListeDevisAcceptes() {
 
 // Toutes les tâches pas encore cochées, rangées par chantier
 function ouvrirTachesAFaire() {
-  modalCh('<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Tâches à faire</h3><button class="btn" onclick="fermerModalCh()">Fermer</button></div><div id="tkTout" style="margin-top:6px"><div class="loading">Chargement…</div></div>');
+  modalCh('<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Tâches à faire</h3><button class="btn" onclick="fermerModalCh()">Fermer</button></div>'
+    + '<button class="btn btn-vert" style="margin-top:10px" onclick="nouvelleTacheAFaire()">+ Nouvelle tâche</button><div id="tkNouvelle"></div>'
+    + '<div id="tkTout" style="margin-top:6px"><div class="loading">Chargement…</div></div>');
   lireRest('taches?fait=eq.false&select=*&order=cree_le.asc').then(function(L) {
     tachesAFaire = (L || []).filter(function(t) { return chantierDe(t.chantier_id); });
     dessinerTachesAFaire();
@@ -4494,6 +4505,29 @@ function dessinerTachesAFaire() {
         return '<div class="tk"><input type="checkbox" onchange="cocherTacheAFaire(\'' + t.id + '\')" aria-label="Terminée"><div><b>' + escHtml(t.texte) + '</b><div class="ch-sous">' + [t.qui && escHtml(nomPers(t.qui)), t.echeance && '<span class="' + (retard ? 'retard' : '') + '">' + (retard ? 'En retard, ' : '') + fmtCourt(t.echeance) + '</span>'].filter(Boolean).join(' · ') + '</div></div></div>';
       }).join('');
   }).join('');
+}
+function nouvelleTacheAFaire() {
+  var z = document.getElementById('tkNouvelle'); if (!z) return;
+  var chs = (DB.chantiers || []).filter(function(c) { return c.statut !== 'Terminé' && c.statut !== 'Archivé'; })
+    .sort(function(a, b) { return a.nom.localeCompare(b.nom, 'fr'); });
+  z.innerHTML = '<div style="border:1px solid var(--border);border-radius:9px;padding:10px;margin-top:8px;background:#fff">'
+    + '<div class="fg"><label>Chantier</label><select id="tnCh"><option value="">— Choisir —</option>' + chs.map(function(c) { return '<option value="' + c.id + '">' + escHtml(c.nom) + '</option>'; }).join('') + '</select></div>'
+    + '<div class="fg"><label>À faire</label><input type="text" id="tnTexte" placeholder="Ex : commander les dalles"></div>'
+    + '<div class="fr2"><div class="fg"><label>Pour</label><select id="tnQui"><option value="">Personne en particulier</option>' + personnelTrie().map(function(p) { return '<option value="' + p.id + '">' + escHtml(nomComplet(p)) + '</option>'; }).join('') + '</select></div>'
+    + '<div class="fg"><label>Pour le</label><input type="date" id="tnDate"></div></div>'
+    + '<div class="modal-actions" style="margin-top:4px"><button class="btn" onclick="document.getElementById(\'tkNouvelle\').innerHTML=\'\'">Annuler</button><button class="btn btn-vert" onclick="enregistrerTacheAFaire()">Ajouter</button></div></div>';
+  document.getElementById('tnCh').focus();
+}
+function enregistrerTacheAFaire() {
+  var cid = document.getElementById('tnCh').value, txt = document.getElementById('tnTexte').value.trim();
+  if (!cid) { showToast('Choisissez le chantier.'); return; }
+  if (!txt) { showToast('Décrivez la tâche.'); return; }
+  var t = { id: genId(), chantier_id: cid, texte: txt, qui: document.getElementById('tnQui').value || null, echeance: document.getElementById('tnDate').value || null, fait: false };
+  executer({ cle: 'taches:' + t.id, methode: 'POST', chemin: 'taches', corps: [t] });
+  tachesAFaire.push(t);
+  document.getElementById('tkNouvelle').innerHTML = '';
+  dessinerTachesAFaire();
+  showToast('Tâche ajoutée.');
 }
 function cocherTacheAFaire(id) {
   var t = tachesAFaire.find(function(x) { return x.id === id; }); if (!t) return;
