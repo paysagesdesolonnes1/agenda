@@ -379,6 +379,8 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 @media (max-width: 640px) { .ld-chiffres { grid-template-columns: 1fr 1fr 1fr; } .ld-total { text-align:left; } .ld-suppr { justify-self:end; }
   .nav-tabs { overflow-x:auto; scrollbar-width:none; } .nav-tabs::-webkit-scrollbar { display:none; } .nav-tab { flex:1 0 auto !important; padding:10px 7px !important; font-size:12.5px !important; } }
 .ch-recherche { display:flex; gap:8px; max-width:760px; margin:0 auto; }
+.lien-client { color:var(--vert); font-weight:600; text-decoration:none; }
+.lien-client:hover { text-decoration:underline; }
 .ch-outils { display:flex; gap:6px; flex-wrap:wrap; max-width:760px; margin:8px auto 0; }
 .ch-outils .btn { white-space:nowrap; padding:7px 10px; font-size:12px; }
 .tk-groupe { font-weight:700; color:var(--vert); margin:14px 0 4px; cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
@@ -1966,7 +1968,7 @@ function corpsFiche(c, ivs, lecture) {
   });
   var devisHtml = lecture ? chantiersClientHtml(c, true) : '';
   if (!lecture) {
-  var devisHtml = chantiersClientHtml(c) + devisClientHtml(c) + '<div class="titre-fiche" style="display:flex; align-items:center; gap:12px;"><span>Documents (Drive)</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalDevis()">+ Ajouter</button></div>';
+  var devisHtml = chantiersClientHtml(c) + devisClientHtml(c) + htmlDevisDocs(c.id, null) + '<div class="titre-fiche" style="display:flex; align-items:center; gap:12px;"><span>Documents (Drive)</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalDevis()">+ Ajouter</button></div>';
   if (c.devis && c.devis.length > 0) {
     c.devis.forEach(function(d, idx) {
       var bc = 'e'; var bl = 'Important'; var bdColor = 'var(--brun)';
@@ -3277,7 +3279,7 @@ function ouvrirChantier(id, noHistory) {
   var v = document.getElementById('vueFil');
   v.style.display = 'block';
   var cl = clientDe(c.client_id);
-  v.innerHTML = '<div class="ch-collant"><div class="ch-tete"><button class="btn" onclick="history.back()">Retour</button><div style="flex:1;min-width:0"><h2>' + escHtml(c.nom) + '</h2><div class="ch-sous">' + escHtml(c.type) + (cl ? ' · ' + escHtml(nomClient(cl)) : '') + '</div></div>'
+  v.innerHTML = '<div class="ch-collant"><div class="ch-tete"><button class="btn" onclick="history.back()">Retour</button><div style="flex:1;min-width:0"><h2>' + escHtml(c.nom) + '</h2><div class="ch-sous">' + escHtml(c.type) + (cl ? ' · ' + (estEmploye() ? escHtml(nomClient(cl)) : '<a href="#" class="lien-client" onclick="event.preventDefault();afficherFiche(\'' + cl.id + '\')">👤 ' + escHtml(nomClient(cl)) + '</a>') : '') + '</div></div>'
     + '<button class="ch-statut" ' + (estEmploye() ? 'disabled' : 'onclick="editerChantier(\'' + c.id + '\')"') + '>' + escHtml(c.statut) + '</button></div>'
     + '<div class="ch-onglets" id="chOnglets"></div></div>'
     + '<div id="chContenu" class="ch-contenu"><div class="loading">Chargement…</div></div>'
@@ -3319,6 +3321,7 @@ function signerPhotos(chemins) {
 }
 function dessinerOngletsCh() {
   var onglets = [['fil', 'Fil'], ['photos', 'Photos'], ['taches', 'Tâches'], ['rapports', 'Rapports'], ['dossier', 'Dossier']];
+  if (!estEmploye()) onglets.push(['devis', 'Devis']);
   if (chantierElagage(chCourant)) onglets.push(['elagage', '🌳 Élagage']);
   document.getElementById('chOnglets').innerHTML = onglets.map(function(o) {
     return '<button class="' + (o[0] === chOnglet ? 'on' : '') + '" onclick="chOnglet=\'' + o[0] + '\';dessinerOngletsCh();dessinerContenuCh()">' + o[1] + '</button>';
@@ -3328,7 +3331,7 @@ function dessinerOngletsCh() {
 function dessinerContenuCh() {
   var el = document.getElementById('chContenu');
   if (!el || !chCourant) return;
-  el.innerHTML = ({ fil: htmlFil, photos: htmlPhotos, taches: htmlTaches, rapports: htmlRapports, dossier: htmlDossier, elagage: htmlElagage }[chOnglet] || htmlFil)();
+  el.innerHTML = ({ fil: htmlFil, photos: htmlPhotos, taches: htmlTaches, rapports: htmlRapports, dossier: htmlDossier, elagage: htmlElagage, devis: htmlDevisCh }[chOnglet] || htmlFil)();
   if (chOnglet === 'fil') descendreFil();
 }
 
@@ -3347,7 +3350,7 @@ function htmlFil() {
       + (m.doc ? '<div><a class="msg-doc" href="' + (urlSignee(m.doc) || '#') + '" target="_blank">📄 ' + escHtml(m.doc_nom || 'Document PDF') + '</a></div>' : '')
       + (m.texte ? '<div class="msg-texte">' + escHtml(m.texte).replace(/\n/g, '<br>') + '</div>' : '')
       + (m.lat ? '<a class="msg-gps" href="https://www.google.com/maps/search/?api=1&query=' + m.lat + ',' + m.lng + '" target="_blank">📍 Position</a>' : '')
-      + (m._envoi ? '<div class="msg-gps">Envoi…</div>' : '<div class="msg-actions"><button onclick="tacheDepuisMessage(\'' + m.id + '\')">Créer une tâche</button>' + (peutSuppr ? '<button onclick="supprimerMessageFil(\'' + m.id + '\')">Supprimer</button>' : '') + '</div>')
+      + (m._envoi ? '<div class="msg-gps">Envoi…</div>' : '<div class="msg-actions"><button onclick="tacheDepuisMessage(\'' + m.id + '\')">Créer une tâche</button>' + (m.doc && !estEmploye() ? '<button onclick="rangerDocDansDevis(\'' + m.id + '\')">📑 Ranger dans Devis</button>' : '') + (peutSuppr ? '<button onclick="supprimerMessageFil(\'' + m.id + '\')">Supprimer</button>' : '') + '</div>')
       + '</div>';
   });
   return html;
@@ -3492,6 +3495,98 @@ function chantierElagage(c) { return !!c && /elag/.test(sansAccent((c.type || ''
 function htmlElagage() {
   chargerFichesElag(false);
   return '<div class="ch-boutons"><button class="btn btn-elag" onclick="ouvrirElag()">🌳 Nouvelle fiche élagage</button></div>' + htmlFichesElag();
+}
+
+// --- Onglet Devis du chantier (cogérants seulement) : devis faits dans l'appli + devis importés (PDF) ---
+var DEVIS_DOCS = null, urlsDevisDocs = {}, BUCKET_DEVIS = 'devis-docs', devisDocsChargement = false;
+function chargerDevisDocs(forcer) {
+  if (estEmploye() || devisDocsChargement || (DEVIS_DOCS && !forcer)) return Promise.resolve();
+  devisDocsChargement = true;
+  return lireRest('devis_docs?select=*&order=cree_le.desc').then(function(L) {
+    DEVIS_DOCS = L || [];
+    var manq = DEVIS_DOCS.map(function(d) { return d.chemin; }).filter(function(c) { return !urlsDevisDocs[c]; });
+    if (!manq.length) return;
+    return fetch(DB.supabaseUrl + '/storage/v1/object/sign/' + BUCKET_DEVIS, { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ expiresIn: 3600, paths: manq }) })
+      .then(function(r) { return r.ok ? r.json() : []; })
+      .then(function(l) { (l || []).forEach(function(x) { if (x.signedURL) urlsDevisDocs[x.path] = DB.supabaseUrl + '/storage/v1' + x.signedURL; }); });
+  }).catch(function() { DEVIS_DOCS = DEVIS_DOCS || []; }).then(function() { devisDocsChargement = false; rafraichirDevisDocs(); });
+}
+function rafraichirDevisDocs() {
+  if (chCourant && chOnglet === 'devis' && document.getElementById('chContenu')) dessinerContenuCh();
+  var vf = document.getElementById('vueFiche');
+  if (clientCourant && vf && vf.style.display !== 'none' && document.getElementById('devisDocs-' + clientCourant.id)) afficherFiche(clientCourant.id, true);
+}
+function htmlDevisDocs(clientId, chantierId) {
+  if (estEmploye()) return '';
+  if (!DEVIS_DOCS) setTimeout(function() { chargerDevisDocs(); }, 0);
+  var L = (DEVIS_DOCS || []).filter(function(d) { return d.client_id === clientId; });
+  return '<div class="titre-fiche" id="devisDocs-' + escAttr(clientId) + '" style="display:flex;align-items:center;gap:12px"><span>Devis importés (PDF)</span>'
+    + '<label class="btn btn-sm btn-vert" style="cursor:pointer">📎 Importer<input type="file" accept="application/pdf,image/*" multiple style="display:none" onchange="importerDevisDocs(this,\'' + clientId + '\',' + (chantierId ? '\'' + chantierId + '\'' : 'null') + ')"></label></div>'
+    + (!DEVIS_DOCS ? '<div class="loading">Chargement…</div>' : L.length ? L.map(function(d) {
+      var u = urlsDevisDocs[d.chemin];
+      return '<div class="iv-item" style="cursor:default"><div style="flex:1"><div style="font-weight:600">📑 ' + (u ? '<a href="' + escAttr(u) + '" target="_blank" style="color:var(--vert)">' + escHtml(d.nom) + '</a>' : escHtml(d.nom)) + '</div>'
+        + '<div style="font-size:12px;color:var(--texte-s);margin-top:2px">Importé le ' + fmtFr(String(d.cree_le).slice(0, 10)) + (d.auteur_nom ? ' par ' + escHtml(d.auteur_nom) : '') + '</div></div>'
+        + '<button class="btn btn-sm" title="Supprimer" style="color:var(--rouge);border-color:var(--rouge)" onclick="supprimerDevisDoc(\'' + d.id + '\')">🗑</button></div>';
+    }).join('') : '<div style="color:#5F5E5A;font-style:italic;font-size:13px;max-width:600px;margin:0 auto 16px;padding:0 10px">Aucun devis importé.</div>');
+}
+function htmlDevisCh() {
+  var cl = clientDe(chCourant.client_id);
+  if (!cl) return '<p class="ch-sous">Ce chantier n\'a pas de client.</p>';
+  return devisClientHtml(cl) + htmlDevisDocs(cl.id, chCourant.id);
+}
+function envoyerDevisDoc(blob, nomFichier, clientId, chantierId) {
+  var id = genId(), pdf = /pdf/.test(blob.type) || /\.pdf$/i.test(nomFichier || ''), chemin = clientId + '/' + id + (pdf ? '.pdf' : '.jpg');
+  return fetch(DB.supabaseUrl + '/storage/v1/object/' + BUCKET_DEVIS + '/' + chemin, {
+    method: 'POST', headers: { apikey: DB.supabaseKey, Authorization: 'Bearer ' + (JETON || DB.supabaseKey), 'Content-Type': pdf ? 'application/pdf' : (blob.type || 'image/jpeg') }, body: blob
+  }).then(function(r) { if (!r.ok) throw new Error('envoi ' + r.status); })
+    .then(function() {
+      var row = { id: id, client_id: clientId, chantier_id: chantierId || null, nom: nomFichier || 'Devis', chemin: chemin, auteur_nom: monNomFil() || null };
+      return fetch(DB.supabaseUrl + '/rest/v1/devis_docs', { method: 'POST', headers: Object.assign(sbHeaders(), { Prefer: 'return=representation' }), body: JSON.stringify([row]) })
+        .then(function(r) { if (!r.ok) throw new Error('ligne ' + r.status); return r.json(); })
+        .then(function(L) { DEVIS_DOCS = (DEVIS_DOCS || []).concat(L && L[0] ? [L[0]] : [Object.assign({ cree_le: new Date().toISOString() }, row)]); });
+    });
+}
+function importerDevisDocs(input, clientId, chantierId) {
+  var f = Array.prototype.slice.call(input.files || []); input.value = '';
+  if (!f.length) return;
+  if (!navigator.onLine) { showToast('Pas de réseau : devis non importé.'); return; }
+  var ok = 0, suite = Promise.resolve();
+  f.forEach(function(x, k) {
+    suite = suite.then(function() {
+      showToast('Import ' + (k + 1) + ' sur ' + f.length + '…');
+      return envoyerDevisDoc(x, x.name, clientId, chantierId).then(function() { ok++; }).catch(function() { showToast('« ' + x.name + ' » non importé.'); });
+    });
+  });
+  suite.then(function() { if (ok) showToast(ok > 1 ? ok + ' devis importés ✓' : 'Devis importé ✓'); return chargerDevisDocs(true); });
+}
+function supprimerDevisDoc(id) {
+  var d = (DEVIS_DOCS || []).find(function(x) { return x.id === id; });
+  if (!d || !confirm('Supprimer le devis importé « ' + d.nom + ' » ?')) return;
+  var h = { apikey: DB.supabaseKey, Authorization: 'Bearer ' + (JETON || DB.supabaseKey) };
+  fetch(DB.supabaseUrl + '/rest/v1/devis_docs?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: h }).then(function(r) {
+    if (!r.ok) throw new Error();
+    fetch(DB.supabaseUrl + '/storage/v1/object/' + BUCKET_DEVIS + '/' + d.chemin, { method: 'DELETE', headers: h });
+    DEVIS_DOCS = DEVIS_DOCS.filter(function(x) { return x.id !== id; }); rafraichirDevisDocs(); showToast('Devis supprimé.');
+  }).catch(function() { showToast('Suppression impossible.'); });
+}
+// Déplace un PDF posté dans le Fil vers l'onglet Devis (il n'est alors plus visible par l'équipe)
+function rangerDocDansDevis(idMsg) {
+  var m = filMessages.find(function(x) { return x.id === idMsg; });
+  if (!m || !m.doc || !chCourant) return;
+  if (!confirm('Ranger « ' + (m.doc_nom || 'ce document') + ' » dans l\'onglet Devis ?\n\nIl sera retiré du Fil et ne sera plus visible par les ouvriers et apprentis.')) return;
+  var h = { apikey: DB.supabaseKey, Authorization: 'Bearer ' + (JETON || DB.supabaseKey) }, c = chCourant;
+  showToast('Rangement…');
+  fetch(DB.supabaseUrl + '/storage/v1/object/authenticated/' + BUCKET_PHOTOS + '/' + m.doc, { headers: h })
+    .then(function(r) { if (!r.ok) throw new Error('lecture'); return r.blob(); })
+    .then(function(b) { return envoyerDevisDoc(new Blob([b], { type: 'application/pdf' }), m.doc_nom || 'Devis.pdf', c.client_id, c.id); })
+    .then(function() { return fetch(DB.supabaseUrl + '/rest/v1/fil?id=eq.' + encodeURIComponent(idMsg), { method: 'DELETE', headers: h }); })
+    .then(function(r) {
+      if (!r.ok) throw new Error('fil');
+      fetch(DB.supabaseUrl + '/storage/v1/object/' + BUCKET_PHOTOS + '/' + m.doc, { method: 'DELETE', headers: h });
+      filMessages = filMessages.filter(function(x) { return x.id !== idMsg; });
+      showToast('Rangé dans l\'onglet Devis ✓');
+      return chargerDevisDocs(true).then(function() { if (chCourant && chOnglet === 'fil') dessinerContenuCh(); });
+    }).catch(function() { showToast('Rangement impossible (réseau ?).'); });
 }
 
 // --- Onglet Rapports ---
