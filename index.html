@@ -2899,10 +2899,10 @@ function afficherFichePersonne(id, noHistory) {
     + (p.notes ? '<div style="font-size:12px;color:#5F5E5A;font-style:italic;margin-top:4px">' + p.notes + '</div>' : '') + '</div></div>'
     + compteHtml(p)
     + heuresPersonneHtml(p)
-    + (avecCal ? calendrierEcoleHtml(p) : '')
-    + (stats ? '<div class="titre-fiche">Bilan ' + annee + ' (jours ouvrés)</div><div class="stats-row" style="max-width:600px;margin:0 auto 16px">' + stats + '</div>' : '')
     + '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span>' + (avecCal ? 'Congés, absences et journées en entreprise à venir' : 'À venir / en cours') + '</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalPeriode()">+ Période</button></div>'
     + (aVenir.length ? aVenir.map(item).join('') : vide("Rien de prévu : en entreprise."))
+    + (avecCal ? calendrierEcoleHtml(p) : '')
+    + (stats ? '<div class="titre-fiche">Bilan ' + annee + ' (jours ouvrés)</div><div class="stats-row" style="max-width:600px;margin:0 auto 16px">' + stats + '</div>' : '')
     + '<div class="titre-fiche">Passées</div>'
     + (passees.length ? passees.map(item).join('') : vide('Aucune.'))
     + (estEmploye() ? '<div style="text-align:center;margin:24px 0"><button class="btn btn-rouge" onclick="seDeconnecter()">Se déconnecter</button></div>' : '');
