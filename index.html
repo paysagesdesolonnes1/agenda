@@ -1744,10 +1744,23 @@ function filtrerAC(){
   var q=document.getElementById('inputClient').value.trim().toLowerCase();
   var list=document.getElementById('acList');
   if(!q){list.style.display='none';return;}
-  var m=DB.clients.filter(function(c){return ((c.prenom||'')+' '+c.nom).toLowerCase().includes(q)||c.nom.toLowerCase().includes(q);}).slice(0,8);
+  var m=clientsTrouves(q,8);
   if(!m.length){list.style.display='none';return;}
   list.innerHTML=m.map(function(c){ return '<div class="ac-item" data-id="'+c.id+'" onmousedown="selClient(\''+c.id+'\')">'+c.nom+(c.prenom?' '+c.prenom:'')+' <span style="font-size:11px;color:#888">'+(c.adresse||'')+'</span></div>'; }).join('');
   list.style.display='block';
+}
+
+// Recherche de clients : ceux dont un mot commence par les lettres tapées passent en premier
+function sansAccent(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function clientsTrouves(q, max){
+  q=sansAccent(q).trim(); if(!q) return [];
+  var mots=q.split(/\s+/);
+  return DB.clients.map(function(c){
+    var nom=sansAccent(c.nom), plein=sansAccent((c.prenom||'')+' '+c.nom+' '+(c.prenom||'')), adr=sansAccent(c.adresse);
+    if(!mots.every(function(w){ return plein.indexOf(w)>=0 || adr.indexOf(w)>=0; })) return null;
+    var r = nom.indexOf(q)===0 ? 0 : plein.split(/[\s'-]+/).some(function(w){ return w.indexOf(mots[0])===0; }) ? 1 : plein.indexOf(q)>=0 ? 2 : 3;
+    return {c:c,r:r,n:nom};
+  }).filter(Boolean).sort(function(a,b){ return a.r-b.r || a.n.localeCompare(b.n,'fr'); }).slice(0,max).map(function(x){ return x.c; });
 }
 
 function selClient(id){ 
@@ -3564,7 +3577,7 @@ function editerChantier(id, clientId) {
   var c = id ? chantierDe(id) : { id: genId(), client_id: clientId || '', nom: '', type: '', statut: STATUTS_CH[0], notes: '' };
   var clients = DB.clients.slice().sort(function(a, b) { return nomClient(a).localeCompare(nomClient(b), 'fr'); });
   modalCh('<h3>' + (id ? 'Modifier le chantier' : 'Nouveau chantier') + '</h3>'
-    + '<div class="fg"><label>Client</label><div style="display:flex;gap:6px"><select id="chClient" style="flex:1"><option value="">— Choisir —</option>' + clients.map(function(x) { return '<option value="' + x.id + '"' + (x.id === c.client_id ? ' selected' : '') + '>' + escHtml(nomClient(x)) + '</option>'; }).join('') + '</select>'
+    + '<div class="fg"><label>Client</label><div style="display:flex;gap:6px"><div style="position:relative;flex:1"><input type="hidden" id="chClient" value="' + escAttr(c.client_id || '') + '"><input type="text" id="chClientTxt" placeholder="Tapez un nom..." autocomplete="off" value="' + escAttr(c.client_id && clientDe(c.client_id) ? nomClient(clientDe(c.client_id)) : '') + '" oninput="filtrerClientCh()" onfocus="filtrerClientCh()" onblur="setTimeout(function(){var l=document.getElementById(\'chClientAC\');if(l)l.style.display=\'none\';},150)"><div id="chClientAC" class="ac-list" style="display:none"></div></div>'
     + '<button class="btn btn-sm" onclick="nouveauClientPourFil()">+ Client</button></div></div>'
     + '<div class="fg"><label>Nom du chantier</label><input type="text" id="chNom" placeholder="Ex : Breton, terrasse" value="' + escAttr(c.nom) + '"></div>'
     + '<div class="fg"><label>Types de travaux</label><div id="chTypesChoisis" style="display:flex;flex-wrap:wrap;margin-bottom:6px"></div><select id="chTypeAjout" onchange="ajouterTypeCh(this)"></select></div>'
@@ -3574,7 +3587,7 @@ function editerChantier(id, clientId) {
     + '<div class="modal-actions">' + (id ? '<button class="btn btn-rouge" onclick="supprimerChantier(\'' + id + '\')">Supprimer</button>' : '') + '<button class="btn" onclick="fermerModalCh()">Annuler</button><button class="btn btn-vert" id="chOk">Enregistrer</button></div>');
   document.getElementById('chOk').onclick = function() {
     var cid = document.getElementById('chClient').value, cl = clientDe(cid);
-    if (!cid) { showToast('Choisissez le client.'); return; }
+    if (!cid) { showToast('Tapez le nom du client puis choisissez-le dans la liste.'); return; }
     var n = document.getElementById('chNom').value.trim() || (nomClient(cl) + (typesCh.length ? ', ' + typesCh[0].toLowerCase() : ''));
     var row = { id: c.id, client_id: cid, nom: n, type: typesCh.join(', '), statut: document.getElementById('chStatut').value, notes: document.getElementById('chNotes').value.trim() };
     var i = (DB.chantiers || []).findIndex(function(x) { return x.id === c.id; });
@@ -3586,6 +3599,22 @@ function editerChantier(id, clientId) {
     if (id && chCourant && chCourant.id === id) { ouvrirChantier(id, true); } else if (!id) { setTimeout(function() { ouvrirChantier(c.id); }, 200); } else dessinerListeFils();
     showToast(id ? 'Chantier mis à jour.' : 'Chantier créé !');
   };
+}
+function filtrerClientCh() {
+  var t = document.getElementById('chClientTxt'), l = document.getElementById('chClientAC'), h = document.getElementById('chClient');
+  if (!t || !l) return;
+  var cl = clientDe(h.value);
+  if (!cl || nomClient(cl) !== t.value) h.value = '';
+  var m = clientsTrouves(t.value, 8);
+  if (!m.length) { l.style.display = 'none'; return; }
+  l.innerHTML = m.map(function(x) { return '<div class="ac-item" onmousedown="choisirClientCh(\'' + x.id + '\')">' + escHtml(nomClient(x)) + ' <span style="font-size:11px;color:#888">' + escHtml(x.adresse || '') + '</span></div>'; }).join('');
+  l.style.display = 'block';
+}
+function choisirClientCh(id) {
+  var x = clientDe(id); if (!x) return;
+  document.getElementById('chClient').value = id;
+  document.getElementById('chClientTxt').value = nomClient(x);
+  document.getElementById('chClientAC').style.display = 'none';
 }
 function supprimerChantier(id) {
   if (!confirm('Supprimer ce chantier ? Son fil, ses tâches et ses rapports seront effacés.')) return;
