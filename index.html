@@ -540,6 +540,9 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
 .actions-c-main { display:flex; gap:10px; }
 .actions-c-main .btn { flex:1; justify-content:center; text-align:center; padding-top:11px; padding-bottom:11px; }
 .actions-c-main .btn-vert { flex:2; }
+.mdp-zone { position:relative; display:inline-block; }
+.mdp-zone input { padding-right:44px !important; }
+.mdp-oeil { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none !important; border:none !important; box-shadow:none !important; font-size:18px; padding:4px 6px !important; margin:0 !important; width:auto !important; cursor:pointer; color:inherit; }
 </style>
 </head>
 <body>
@@ -547,8 +550,8 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
   <div style="font-size: 2rem;">🌿</div>
   <h2>Paysages des Olonnes</h2>
   <input type="text" id="loginEmail" placeholder="Identifiant ou email" autocapitalize="off" autocomplete="username" style="margin-bottom: 8px;" onkeydown="if(event.key==='Enter')document.getElementById('loginInput').focus()">
-  <input type="password" id="loginInput" placeholder="Mot de passe" onkeydown="if(event.key==='Enter')verifierConnexion()">
-  <button onclick="verifierConnexion()">Se connecter</button>
+  <div class="mdp-zone"><input type="password" id="loginInput" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key==='Enter')verifierConnexion()"><button type="button" class="mdp-oeil" id="mdpOeil" title="Afficher le mot de passe" aria-label="Afficher le mot de passe" onclick="basculerMdp()">👁</button></div>
+  <button id="btnConnexion" onclick="verifierConnexion()">Se connecter</button>
   <div class="err" id="loginErr">Identifiants incorrects.</div>
 </div>
 <div id="loadingScreen">
@@ -4596,11 +4599,18 @@ document.addEventListener('keydown', function(e) {
     setTimeout(function() { document.getElementById('loginEmail').focus(); }, 100);
   }
 
+  function basculerMdp() {
+    var i = document.getElementById('loginInput'), b = document.getElementById('mdpOeil'), voir = i.type === 'password';
+    i.type = voir ? 'text' : 'password';
+    b.textContent = voir ? '🙈' : '👁';
+    b.title = voir ? 'Cacher le mot de passe' : 'Afficher le mot de passe';
+    i.focus();
+  }
   async function verifierConnexion() {
     const email = identifiantComplet(document.getElementById('loginEmail').value);
     const password = document.getElementById('loginInput').value;
     const errorDiv = document.getElementById('loginErr');
-    const btn = document.querySelector('#loginScreen button');
+    const btn = document.getElementById('btnConnexion');
     btn.innerText = "Vérification...";
     btn.disabled = true;
     const { data, error } = await supabaseClient.auth.signInWithPassword({ email: email, password: password });
