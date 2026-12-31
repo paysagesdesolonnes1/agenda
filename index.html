@@ -383,6 +383,8 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 .lien-client:hover { text-decoration:underline; }
 .ch-outils { display:flex; gap:6px; flex-wrap:wrap; max-width:760px; margin:8px auto 0; }
 .ch-outils .btn { white-space:nowrap; padding:7px 10px; font-size:12px; }
+.tk-creneau { cursor:pointer; background:#F4F8EE; }
+.tk-cal { width:22px; text-align:center; font-size:17px; flex-shrink:0; }
 .tk-groupe { font-weight:700; color:var(--vert); margin:14px 0 4px; cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
 .tk-groupe span { font-weight:400; font-size:12px; color:var(--texte-s); }
 .ch-recherche .search-input { flex:1; font-size:15px; padding:9px 12px; }
@@ -3320,8 +3322,9 @@ function signerPhotos(chemins) {
     .catch(function() {});
 }
 function dessinerOngletsCh() {
-  var onglets = [['fil', 'Fil'], ['photos', 'Photos'], ['taches', 'Tâches'], ['rapports', 'Rapports'], ['dossier', 'Dossier']];
+  var onglets = [['fil', 'Fil'], ['photos', 'Photos'], ['taches', 'Tâches'], ['rapports', 'Rapports']];
   if (!estEmploye()) onglets.push(['devis', 'Devis']);
+  onglets.push(['dossier', 'Dossier']);
   if (chantierElagage(chCourant)) onglets.push(['elagage', '🌳 Élagage']);
   document.getElementById('chOnglets').innerHTML = onglets.map(function(o) {
     return '<button class="' + (o[0] === chOnglet ? 'on' : '') + '" onclick="chOnglet=\'' + o[0] + '\';dessinerOngletsCh();dessinerContenuCh()">' + o[1] + '</button>';
@@ -3378,6 +3381,7 @@ function htmlTaches() {
     var retard = !t.fait && t.echeance && t.echeance < auj;
     return '<div class="tk' + (t.fait ? ' ok' : '') + '"><input type="checkbox" ' + (t.fait ? 'checked' : '') + ' onchange="cocherTache(\'' + t.id + '\',this.checked)" aria-label="Terminée">'
       + '<div><b>' + escHtml(t.texte) + '</b><div class="ch-sous">' + [t.qui && escHtml(nomPers(t.qui)), t.echeance && '<span class="' + (retard ? 'retard' : '') + '">' + (retard ? 'En retard, ' : '') + fmtCourt(t.echeance) + '</span>'].filter(Boolean).join(' · ') + '</div></div>'
+      + (t.fait ? '' : '<button class="btn btn-sm" title="Mettre au planning" onclick="planifierTacheId(\'' + t.id + '\')">📅</button>')
       + '<button class="btn btn-sm" onclick="editerTache(\'' + t.id + '\')">Modifier</button></div>';
   }).join('') : '<p class="ch-sous" style="margin-top:12px">Rien à faire pour l\'instant.</p>');
 }
@@ -3395,6 +3399,8 @@ function editerTache(id, texte) {
     + '<div class="fg"><label>À faire</label><input type="text" id="tkTexte" value="' + escAttr(t.texte) + '"></div>'
     + '<div class="fr2"><div class="fg"><label>Pour</label><select id="tkQui"><option value="">Personne en particulier</option>' + personnelTrie().map(function(p) { return '<option value="' + p.id + '"' + (p.id === t.qui ? ' selected' : '') + '>' + escHtml(nomComplet(p)) + '</option>'; }).join('') + '</select></div>'
     + '<div class="fg"><label>Pour le</label><input type="date" id="tkDate" value="' + escAttr(t.echeance || '') + '"></div></div>'
+    + '<div class="fr2"><div class="fg"><label>De</label><input type="time" id="tkDeb" value="08:00"></div><div class="fg"><label>À</label><input type="time" id="tkFin" value="12:00"></div></div>'
+    + '<button class="btn btn-orange" style="width:100%;margin-top:2px" id="tkPlan">📅 Enregistrer et mettre au planning</button>'
     + '<div class="modal-actions">' + (id ? '<button class="btn btn-rouge" onclick="supprimerTache(\'' + id + '\')">Supprimer</button>' : '') + '<button class="btn" onclick="fermerModalCh()">Annuler</button><button class="btn btn-vert" id="tkOk">Enregistrer</button></div>');
   document.getElementById('tkOk').onclick = function() {
     var txt = document.getElementById('tkTexte').value.trim();
@@ -3402,7 +3408,43 @@ function editerTache(id, texte) {
     enregistrerTache(Object.assign({}, t, { texte: txt, qui: document.getElementById('tkQui').value, echeance: document.getElementById('tkDate').value }));
     fermerModalCh(); showToast('Tâche enregistrée.');
   };
+  document.getElementById('tkPlan').onclick = function() {
+    var txt = document.getElementById('tkTexte').value.trim();
+    if (!txt) { showToast('Décrivez la tâche.'); return; }
+    var date = document.getElementById('tkDate').value || fmt(new Date());
+    var t2 = Object.assign({}, t, { texte: txt, qui: document.getElementById('tkQui').value, echeance: date });
+    enregistrerTache(t2);
+    fermerModalCh();
+    planifierTache(t2, document.getElementById('tkDeb').value, document.getElementById('tkFin').value);
+  };
   setTimeout(function() { document.getElementById('tkTexte').focus(); }, 100);
+}
+// Une tâche → un créneau dans l'agenda (client, date, heures, tâche, personne)
+function planifierTache(t, hDeb, hFin) {
+  var ch = chantierDe(t.chantier_id);
+  showPage('agenda');
+  ouvrirNouveauCreneau(t.echeance || fmt(new Date()), hDeb || '08:00');
+  if (hFin && heure2min(hFin) > heure2min(hDeb || '08:00')) { document.getElementById('inputHFin').value = hFin; majDureeCreneau(); }
+  if (ch && ch.client_id) selClient(ch.client_id);
+  tachesCreneau = [t.texte]; renderTaches();
+  document.getElementById('inputNote').value = ch ? 'Chantier : ' + ch.nom : '';
+  if (t.qui && !estEmploye()) { equipeCreneau = [t.qui]; }
+  if (typeof renderChipsEquipe === 'function') renderChipsEquipe();
+  majDispoJour();
+  showToast('Vérifiez l\'équipe et les heures, puis enregistrez le créneau.');
+}
+function planifierTacheId(id, liste) {
+  var t = (liste === 'tous' ? tachesAFaire : chTaches).find(function(x) { return x.id === id; });
+  if (!t) return;
+  modalCh('<h3>📅 Mettre au planning</h3><p class="ch-sous" style="margin:0 0 10px">' + escHtml(t.texte) + '</p>'
+    + '<div class="fg"><label>Le</label><input type="date" id="ptDate" value="' + escAttr(t.echeance || fmt(new Date())) + '"></div>'
+    + '<div class="fr2"><div class="fg"><label>De</label><input type="time" id="ptDeb" value="08:00"></div><div class="fg"><label>À</label><input type="time" id="ptFin" value="12:00"></div></div>'
+    + '<div class="modal-actions"><button class="btn" onclick="fermerModalCh()">Annuler</button><button class="btn btn-vert" id="ptOk">Continuer</button></div>');
+  document.getElementById('ptOk').onclick = function() {
+    var t2 = Object.assign({}, t, { echeance: document.getElementById('ptDate').value || fmt(new Date()) });
+    var deb = document.getElementById('ptDeb').value, fin = document.getElementById('ptFin').value;
+    fermerModalCh(); planifierTache(t2, deb, fin);
+  };
 }
 function supprimerTache(id) {
   if (!confirm('Supprimer cette tâche ?')) return;
@@ -3524,11 +3566,11 @@ function htmlDevisDocs(clientId, chantierId) {
     + '<label class="btn btn-sm btn-vert" style="cursor:pointer">📎 Importer<input type="file" accept="application/pdf,image/*" multiple style="display:none" onchange="importerDevisDocs(this,\'' + clientId + '\',' + (chantierId ? '\'' + chantierId + '\'' : 'null') + ')"></label></div>'
     + (!DEVIS_DOCS ? '<div class="loading">Chargement…</div>' : L.length ? L.map(function(d) {
       var u = urlsDevisDocs[d.chemin];
-      return '<div class="iv-item" style="cursor:default"><div style="flex:1"><div style="font-weight:600">📑 ' + (u ? '<a href="' + escAttr(u) + '" target="_blank" style="color:var(--vert)">' + escHtml(d.nom) + '</a>' : escHtml(d.nom)) + '</div>'
+      return '<div class="iv-item" style="cursor:default"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px;word-break:break-word">📑 ' + (u ? '<a href="' + escAttr(u) + '" target="_blank" style="color:var(--vert)">' + escHtml(d.nom) + '</a>' : escHtml(d.nom)) + '</div>'
         + '<div style="font-size:12px;color:var(--texte-s);margin-top:2px">Importé le ' + fmtFr(String(d.cree_le).slice(0, 10)) + (d.auteur_nom ? ' par ' + escHtml(d.auteur_nom) : '') + '</div></div>'
-        + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
-        + (u ? '<a class="btn btn-sm" title="Télécharger" style="text-decoration:none" href="' + escAttr(u + (u.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(nomAvecExtension(d))) + '">⬇️ Télécharger</a>' : '')
-        + '<button class="btn btn-sm" title="Renommer" onclick="renommerDevisDoc(\'' + d.id + '\')">✏️ Renommer</button>'
+        + '<div style="display:flex;gap:6px;flex-shrink:0;align-items:center">'
+        + (u ? '<a class="btn btn-sm" title="Télécharger" style="text-decoration:none" href="' + escAttr(u + (u.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(nomAvecExtension(d))) + '">⬇️</a>' : '')
+        + '<button class="btn btn-sm" title="Renommer" onclick="renommerDevisDoc(\'' + d.id + '\')">✏️</button>'
         + '<button class="btn btn-sm" title="Supprimer" style="color:var(--rouge);border-color:var(--rouge)" onclick="supprimerDevisDoc(\'' + d.id + '\')">🗑</button></div></div>';
     }).join('') : '<div style="color:#5F5E5A;font-style:italic;font-size:13px;max-width:600px;margin:0 auto 16px;padding:0 10px">Aucun devis importé.</div>');
 }
@@ -4651,18 +4693,43 @@ function ouvrirTachesAFaire() {
   }).catch(function() { var el = document.getElementById('tkTout'); if (el) el.innerHTML = '<p class="ch-sous">Pas de réseau : réessayez plus tard.</p>'; });
 }
 var tachesAFaire = [];
+// Le chantier en cours d'un client (s'il n'y en a qu'un), pour ranger les créneaux avec ses tâches
+function chantierActifDuClient(clientId) {
+  var L = (DB.chantiers || []).filter(function(c) { return c.client_id === clientId && c.statut !== 'Terminé'; });
+  return L.length === 1 ? L[0] : null;
+}
+function creneauxAFaire() {
+  var auj = fmt(new Date());
+  return (DB.interventions || []).filter(function(iv) {
+    if (!iv.date || iv.statut === 'termine' || iv.statut === 'annule' || !(iv.taches || []).length) return false;
+    return iv.date >= auj || iv.statut === 'en_cours';
+  });
+}
 function dessinerTachesAFaire() {
   var el = document.getElementById('tkTout'); if (!el) return;
   var auj = fmt(new Date()), groupes = {};
-  tachesAFaire.forEach(function(t) { (groupes[t.chantier_id] = groupes[t.chantier_id] || []).push(t); });
-  var ids = Object.keys(groupes).sort(function(a, b) { return chantierDe(a).nom.localeCompare(chantierDe(b).nom, 'fr'); });
-  if (!ids.length) { el.innerHTML = '<p class="ch-sous" style="margin-top:12px">Tout est fait 👍 Aucune tâche en attente.</p>'; return; }
-  el.innerHTML = ids.map(function(cid) {
-    var ch = chantierDe(cid), L = groupes[cid].sort(function(a, b) { return (a.echeance || '9') < (b.echeance || '9') ? -1 : 1; });
-    return '<div class="tk-groupe" onclick="allerTachesChantier(\'' + cid + '\')">' + escHtml(ch.nom) + '<span>' + L.length + ' tâche' + (L.length > 1 ? 's' : '') + ' ›</span></div>'
+  var groupe = function(cle, nom, lien) { return groupes[cle] = groupes[cle] || { nom: nom, lien: lien, taches: [], creneaux: [] }; };
+  tachesAFaire.forEach(function(t) { var ch = chantierDe(t.chantier_id); groupe(t.chantier_id, ch.nom, 'allerTachesChantier(\'' + ch.id + '\')').taches.push(t); });
+  creneauxAFaire().forEach(function(iv) {
+    var ch = iv.clientId ? chantierActifDuClient(iv.clientId) : null, cl = iv.clientId ? clientDe(iv.clientId) : null;
+    if (ch) groupe(ch.id, ch.nom, 'allerTachesChantier(\'' + ch.id + '\')').creneaux.push(iv);
+    else groupe('cl:' + (iv.clientId || iv.nomLibre || '?'), cl ? nomClient(cl) : (iv.nomLibre || 'Sans client'), '').creneaux.push(iv);
+  });
+  var cles = Object.keys(groupes).sort(function(a, b) { return groupes[a].nom.localeCompare(groupes[b].nom, 'fr'); });
+  if (!cles.length) { el.innerHTML = '<p class="ch-sous" style="margin-top:12px">Tout est fait 👍 Aucune tâche en attente.</p>'; return; }
+  el.innerHTML = cles.map(function(k) {
+    var g = groupes[k], n = g.taches.length + g.creneaux.reduce(function(s, iv) { return s + iv.taches.length; }, 0);
+    var L = g.taches.sort(function(a, b) { return (a.echeance || '9') < (b.echeance || '9') ? -1 : 1; });
+    var C = g.creneaux.sort(function(a, b) { return (a.date + (a.heureDebut || '')).localeCompare(b.date + (b.heureDebut || '')); });
+    return '<div class="tk-groupe"' + (g.lien ? ' onclick="' + g.lien + '"' : ' style="cursor:default"') + '>' + escHtml(g.nom) + '<span>' + n + ' tâche' + (n > 1 ? 's' : '') + (g.lien ? ' ›' : '') + '</span></div>'
       + L.map(function(t) {
         var retard = t.echeance && t.echeance < auj;
-        return '<div class="tk"><input type="checkbox" onchange="cocherTacheAFaire(\'' + t.id + '\')" aria-label="Terminée"><div><b>' + escHtml(t.texte) + '</b><div class="ch-sous">' + [t.qui && escHtml(nomPers(t.qui)), t.echeance && '<span class="' + (retard ? 'retard' : '') + '">' + (retard ? 'En retard, ' : '') + fmtCourt(t.echeance) + '</span>'].filter(Boolean).join(' · ') + '</div></div></div>';
+        return '<div class="tk"><input type="checkbox" onchange="cocherTacheAFaire(\'' + t.id + '\')" aria-label="Terminée"><div style="flex:1"><b>' + escHtml(t.texte) + '</b><div class="ch-sous">' + [t.qui && escHtml(nomPers(t.qui)), t.echeance && '<span class="' + (retard ? 'retard' : '') + '">' + (retard ? 'En retard, ' : '') + fmtCourt(t.echeance) + '</span>'].filter(Boolean).join(' · ') + '</div></div>'
+          + '<button class="btn btn-sm" title="Mettre au planning" onclick="planifierTacheId(\'' + t.id + '\',\'tous\')">📅</button></div>';
+      }).join('')
+      + C.map(function(iv) {
+        var d = new Date(iv.date + 'T00:00:00');
+        return '<div class="tk tk-creneau" onclick="fermerModalCh();showPage(\'agenda\');ouvrirCreneau(\'' + iv.id + '\')"><span class="tk-cal">📅</span><div style="flex:1"><b>' + escHtml(iv.taches.join(', ')) + '</b><div class="ch-sous">Au planning : ' + JOURS[(d.getDay() + 6) % 7].toLowerCase() + '. ' + fmtCourt(iv.date) + (iv.heureDebut ? ', ' + iv.heureDebut + (iv.heureFin ? '–' + iv.heureFin : '') : '') + ((iv.equipe || []).length ? ' · ' + iv.equipe.map(nomPers).filter(Boolean).join(', ') : '') + '</div></div></div>';
       }).join('');
   }).join('');
 }
