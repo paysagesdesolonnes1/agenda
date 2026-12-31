@@ -330,6 +330,14 @@ nav { background: var(--vert-c); padding: 0 14px; display: flex; align-items: ce
 .sem.partiel { background:#dbe5f1; border-color:#2E5A88; }
 .sem.auj { box-shadow:0 0 0 2px var(--vert); }
 .sem.passe { opacity:.55; }
+.jours-alt { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+.jour-alt { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px; border-radius:9px; border:1px solid var(--border); background:white; cursor:pointer; font:inherit; }
+.jour-alt b { font-size:13px; } .jour-alt span { font-size:12px; color:var(--texte-s); } .jour-alt em { font-style:normal; font-size:11px; font-weight:600; margin-top:3px; }
+.jour-alt.ecole { background:#2E5A88; border-color:#2E5A88; color:white; } .jour-alt.ecole span { color:#cfdcec; }
+.jour-alt.entreprise { background:#FFF1DC; border-color:#B26B00; color:#7A4A00; }
+.jour-alt.vide { opacity:.45; cursor:default; }
+.leg.ent { background:#FFF1DC; border-color:#B26B00; color:#7A4A00; }
+@media (max-width:420px) { .jour-alt b { font-size:11px; } .jour-alt em { font-size:10px; } }
 .sem-ic { position:absolute; top:-7px; right:-6px; font-size:12px; }
 .reserve-employe { display:none !important; }
 body.mode-employe .reserve-employe { display:block !important; }
@@ -3044,7 +3052,7 @@ function calendrierEcoleHtml(p) {
   }).join('');
   return '<div class="titre-fiche" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span>Alternance</span>'
     + '<button class="btn btn-sm" onclick="changerAnneeScolaire(-1)">‹</button><span style="color:var(--texte)">' + anneeScolaire + '–' + (anneeScolaire + 1) + '</span><button class="btn btn-sm" onclick="changerAnneeScolaire(1)">›</button></div>'
-    + '<div class="cal-ecole"><div class="cal-legende">Touchez une semaine pour la passer en <span class="leg ecole">école</span> ou en <span class="leg">entreprise</span>. <b>' + nbEcole + ' semaine' + (nbEcole > 1 ? 's' : '') + ' d\'école</b> cette année.</div>' + lignes + '</div>';
+    + '<div class="cal-ecole"><div class="cal-legende">Touchez une semaine pour la passer en <span class="leg ecole">école</span>. Touchez une semaine d\'école pour choisir des <span class="leg ent">🏢 journées en entreprise</span> ou la repasser en <span class="leg">entreprise</span>. <b>' + nbEcole + ' semaine' + (nbEcole > 1 ? 's' : '') + ' d\'école</b> cette année.</div>' + lignes + '</div>';
 }
 function changerAnneeScolaire(d) { anneeScolaire += d; afficherFichePersonneSansSauter(); }
 function afficherFichePersonneSansSauter() {
@@ -3056,20 +3064,60 @@ function basculerSemaineEcole(lun) {
   var p = personneCourante;
   if (!p.periodes) p.periodes = [];
   var ven = addJours(lun, 4);
-  if (joursEcoleSemaine(p, lun) > 0) {
-    // on retire l'école de cette semaine (en coupant une période plus longue si besoin)
+  if (joursEcoleSemaine(p, lun) > 0) { ouvrirJoursEcole(lun); return; }
+  p.periodes.push({ id: genId(), type: 'ecole', debut: lun, fin: ven, note: '' });
+  enregistrerPersonneCourante();
+}
+// Retire l'école d'une semaine (en coupant une période plus longue si besoin), et ses journées en entreprise
+function retirerEcoleSemaine(lun) {
+  var p = personneCourante, ven = addJours(lun, 4);
+  {
     var garde = [];
     p.periodes.forEach(function(per) {
       var f = per.fin || per.debut;
+      if (per.type === 'entreprise' && per.debut >= lun && f <= ven) return;
       if (per.type !== 'ecole' || f < lun || per.debut > ven) { garde.push(per); return; }
       if (per.debut < lun) { var finAvant = addJours(lun, -3); garde.push(Object.assign({}, per, { fin: finAvant >= per.debut ? finAvant : addJours(lun, -1) })); }
       if (f > addJours(lun, 6)) garde.push(Object.assign({}, per, { id: genId(), debut: addJours(lun, 7) }));
     });
     p.periodes = garde;
-  } else {
-    p.periodes.push({ id: genId(), type: 'ecole', debut: lun, fin: ven, note: '' });
   }
   enregistrerPersonneCourante();
+}
+function estJourEntreprise(p, ds) { return (p.periodes || []).some(function(per) { return per.type === 'entreprise' && per.debut <= ds && ds <= (per.fin || per.debut); }); }
+function estJourEcole(p, ds) { return (p.periodes || []).some(function(per) { return per.type === 'ecole' && per.debut <= ds && ds <= (per.fin || per.debut); }); }
+// Fenêtre d'une semaine d'école : on choisit les journées passées en entreprise
+function ouvrirJoursEcole(lun) {
+  var p = personneCourante; if (!p) return;
+  var noms = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+  var jours = noms.map(function(n, i) {
+    var ds = addJours(lun, i), ec = estJourEcole(p, ds), ent = estJourEntreprise(p, ds), fe = nomFerie(ds);
+    var cls = 'jour-alt' + (!ec ? ' vide' : ent ? ' entreprise' : ' ecole');
+    var etat = fe ? 'Férié' : !ec ? '—' : ent ? '🏢 Entreprise' : '🎓 École';
+    return '<button class="' + cls + '"' + (ec ? ' onclick="basculerJourEntreprise(\'' + ds + '\',\'' + lun + '\')"' : ' disabled') + '><b>' + n + '</b><span>' + fmtCourt(ds) + '</span><em>' + etat + '</em></button>';
+  }).join('');
+  modalCh('<h3>Semaine du ' + fmtCourt(lun) + ' — ' + escHtml(nomCourt(p)) + '</h3>'
+    + '<p class="ch-sous" style="margin:0 0 10px">Touchez un jour pour le passer en <b>entreprise</b> (ou le remettre en école).</p>'
+    + '<div class="jours-alt">' + jours + '</div>'
+    + '<div class="modal-actions" style="flex-wrap:wrap"><button class="btn" onclick="fermerModalCh();retirerEcoleSemaine(\'' + lun + '\')">Toute la semaine en entreprise</button><button class="btn btn-vert" onclick="fermerModalCh()">Terminé</button></div>');
+}
+function basculerJourEntreprise(ds, lun) {
+  var p = personneCourante; if (!p) return;
+  if (!p.periodes) p.periodes = [];
+  if (estJourEntreprise(p, ds)) {
+    var garde = [];
+    p.periodes.forEach(function(per) {
+      var f = per.fin || per.debut;
+      if (per.type !== 'entreprise' || ds < per.debut || ds > f) { garde.push(per); return; }
+      if (per.debut < ds) garde.push(Object.assign({}, per, { fin: addJours(ds, -1) }));
+      if (f > ds) garde.push(Object.assign({}, per, { id: genId(), debut: addJours(ds, 1) }));
+    });
+    p.periodes = garde;
+  } else {
+    p.periodes.push({ id: genId(), type: 'entreprise', debut: ds, fin: ds, note: '' });
+  }
+  enregistrerPersonneCourante();
+  ouvrirJoursEcole(lun);
 }
 
 // --- Fenêtre personne ---
