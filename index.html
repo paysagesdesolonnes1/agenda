@@ -642,7 +642,7 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
     <div class="ch-outils">
       <button class="btn btn-sm" onclick="ouvrirTachesAFaire()" style="background:#FFF4E0;color:#A0620B;border-color:#E3B56A">☑️ Tâches à faire</button>
       <button class="btn btn-sm reserve-cogerant" onclick="ouvrirListeDevisAcceptes()" style="background: var(--vert-c); color: var(--vert); border-color: var(--vert);">📋 Devis acceptés</button>
-      <button class="btn btn-sm reserve-cogerant" onclick="ouvrirContrats()" style="background: var(--brun-c); color: var(--brun); border-color: var(--brun);">🌿 Contrats</button>
+      <button class="btn btn-sm" onclick="ouvrirContrats()" style="background: var(--brun-c); color: var(--brun); border-color: var(--brun);">🌿 Contrats</button>
     </div>
     <div class="ch-chips" id="chipsStatutCh"></div>
     <div class="ch-tri" id="triCh"></div>
@@ -1924,17 +1924,7 @@ function filtrerClients(){filtreAlpha='';afficherClients();}
 // ══════════════════════════════════════
 //  FICHE CLIENT
 // ══════════════════════════════════════
-function afficherFiche(id, noHistory) {
-  if (estEmploye()) return;
-  if (!noHistory) pushState({ page: 'fiche', clientId: id });
-  showPage('clients');
-  var c = DB.clients.find(function(x){ return x.id === id; });
-  if (!c) return;
-  clientCourant = c;
-  document.getElementById('vueClients').style.display = 'none';
-  var fiche = document.getElementById('vueFiche');
-  fiche.style.display = 'block';
-  var ivs = DB.interventions.filter(function(iv){ return iv.clientId === c.id && iv.date; }).sort(function(a,b){ return b.date.localeCompare(a.date); });
+function corpsFiche(c, ivs, lecture) {
   var anneesMap = {};
   ivs.forEach(function(iv) {
     if (iv.statut === 'annule') return;
@@ -1974,6 +1964,8 @@ function afficherFiche(id, noHistory) {
     statsGlobalHtml += '</div>';
     if (data.estimes) statsGlobalHtml += '<div style="max-width:600px;margin:-8px auto 12px;font-size:11px;color:var(--brun)">⚠️ ' + data.estimes + ' créneau' + (data.estimes>1?'x':'') + ' sans équipe renseignée, compté' + (data.estimes>1?'s':'') + ' à 2 personnes.</div>';
   });
+  var devisHtml = lecture ? chantiersClientHtml(c, true) : '';
+  if (!lecture) {
   var devisHtml = chantiersClientHtml(c) + devisClientHtml(c) + '<div class="titre-fiche" style="display:flex; align-items:center; gap:12px;"><span>Documents (Drive)</span><button class="btn btn-sm btn-vert" onclick="ouvrirModalDevis()">+ Ajouter</button></div>';
   if (c.devis && c.devis.length > 0) {
     c.devis.forEach(function(d, idx) {
@@ -1987,6 +1979,7 @@ function afficherFiche(id, noHistory) {
       devisHtml += '<div class="iv-item" style="border-left: 4px solid '+bdColor+';" onclick="ouvrirModalDevis('+idx+')"><div style="flex:1"><div style="font-weight:600; font-size:14px; display:flex; align-items:center; gap:8px;">'+typeEtNom+'<span class="badge '+bc+'">'+bl+'</span></div>'+consoDevis(c, d)+lienBtn+'</div></div>';
     });
   } else { devisHtml += '<div style="color:#5F5E5A; font-style:italic; font-size:13px; max-width:600px; margin:0 auto 20px auto; padding:0 10px;">Aucun document enregistré.</div>'; }
+  }
   var ivHtml = '<div class="titre-fiche">Historique des interventions</div>';
   ivHtml += ivs.length ? ivs.map(function(iv){
     var d=new Date(iv.date+'T00:00:00');
@@ -1994,9 +1987,23 @@ function afficherFiche(id, noHistory) {
     var bl=iv.statut==='termine'?'Terminé':iv.statut==='annule'?'Annulé':iv.statut==='en_cours'?'En cours':'Planifié';
     var dur=iv.heureDebut&&iv.heureFin?'('+duree(iv.heureDebut,iv.heureFin).toFixed(1)+'h)':'';
     var lesTaches = (iv.taches && iv.taches.length > 0) ? iv.taches.join(', ') : '—';
-    return '<div class="iv-item" onclick="ouvrirCreneau(\''+iv.id+'\')"><div class="iv-date"><div class="iv-jour">'+d.getDate()+'</div><div class="iv-mois">'+MOIS[d.getMonth()]+'</div></div><div style="flex:1"><div style="font-weight:500">'+lesTaches+' <span class="badge '+bc+'">'+bl+'</span></div><div style="font-size:12px;color:#5F5E5A;margin-top:2px">'+(iv.heureDebut||'')+' '+(iv.heureFin?'– '+iv.heureFin:'')+' '+dur+(iv.collab?' · 👷 '+iv.collab:(equipeTxt(iv)?' · 👷 '+equipeTxt(iv):''))+'</div>'+(iv.note?'<div style="font-size:12px;color:#5F5E5A;font-style:italic">'+iv.note+'</div>':'')+'</div></div>';
+    return '<div class="iv-item"'+(lecture?' style="cursor:default"':' onclick="ouvrirCreneau(\''+iv.id+'\')"')+'><div class="iv-date"><div class="iv-jour">'+d.getDate()+'</div><div class="iv-mois">'+MOIS[d.getMonth()]+'</div></div><div style="flex:1"><div style="font-weight:500">'+lesTaches+' <span class="badge '+bc+'">'+bl+'</span></div><div style="font-size:12px;color:#5F5E5A;margin-top:2px">'+(iv.heureDebut||'')+' '+(iv.heureFin?'– '+iv.heureFin:'')+' '+dur+(iv.collab?' · 👷 '+iv.collab:(equipeTxt(iv)?' · 👷 '+equipeTxt(iv):''))+'</div>'+(iv.note?'<div style="font-size:12px;color:#5F5E5A;font-style:italic">'+iv.note+'</div>':'')+'</div></div>';
   }).join('') : '<div style="color:#5F5E5A; font-style:italic; font-size:13px; max-width:600px; margin:0 auto; padding:0 10px;">Aucune intervention.</div>';
 
+  return { init: init, stats: statsGlobalHtml, devis: devisHtml, iv: ivHtml };
+}
+function afficherFiche(id, noHistory) {
+  if (estEmploye()) return;
+  if (!noHistory) pushState({ page: 'fiche', clientId: id });
+  showPage('clients');
+  var c = DB.clients.find(function(x){ return x.id === id; });
+  if (!c) return;
+  clientCourant = c;
+  document.getElementById('vueClients').style.display = 'none';
+  var fiche = document.getElementById('vueFiche');
+  fiche.style.display = 'block';
+  var ivs = DB.interventions.filter(function(iv){ return iv.clientId === c.id && iv.date; }).sort(function(a,b){ return b.date.localeCompare(a.date); });
+  var corps = corpsFiche(c, ivs, false), init = corps.init, statsGlobalHtml = corps.stats, devisHtml = corps.devis, ivHtml = corps.iv;
   fiche.innerHTML='<button class="back-btn" onclick="retourClients()">← Retour aux clients</button>'
     +'<div class="fiche-header" style="max-width:600px; margin:0 auto 16px auto;"><div class="fiche-init">'+init+'</div><div style="flex:1"><div style="display:flex; align-items:center; gap:12px;"><div style="font-size:18px;font-weight:600">'+c.nom+(c.prenom?' '+c.prenom:'')+'</div><button class="btn btn-sm" onclick="ouvrirModalClient(\''+c.id+'\')">Modifier</button><button class="btn btn-sm" onclick="ouvrirFil(\''+c.id+'\')">🏗️ Chantier</button></div><div style="font-size:13px;color:#5F5E5A;margin-top:2px;">'+[c.tel,c.email].filter(Boolean).join(' · ')+'</div>' 
     + (c.adresse ? '<div style="margin-top:10px;"><div style="font-size:13px; color:var(--texte); margin-bottom:6px; font-weight:500;">📍 ' + c.adresse + '</div><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.adresse) + '" target="_blank" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; background:white; color:var(--texte-s); border:1px solid var(--border); border-radius:4px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; text-decoration:none; box-shadow:0 1px 2px rgba(0,0,0,0.05);">🗺️ Ouvrir la carte</a></div>' : '') 
@@ -3659,9 +3666,9 @@ function nouveauClientPourFil() {
   ouvrirModalClient();
 }
 // Fiche client : ses chantiers
-function chantiersClientHtml(c) {
+function chantiersClientHtml(c, lecture) {
   var L = (DB.chantiers || []).filter(function(x) { return x.client_id === c.id; });
-  return '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span class="mot-chantier">Chantiers</span><button class="btn btn-sm btn-vert" onclick="showPage(\'fil\');editerChantier(null,\'' + c.id + '\')">+ Nouveau chantier</button></div>'
+  return '<div class="titre-fiche" style="display:flex;align-items:center;gap:12px"><span class="mot-chantier">Chantiers</span>' + (lecture ? '' : '<button class="btn btn-sm btn-vert" onclick="showPage(\'fil\');editerChantier(null,\'' + c.id + '\')">+ Nouveau chantier</button>') + '</div>'
     + (L.length ? L.map(function(x) { return '<div class="iv-item" onclick="ouvrirChantier(\'' + x.id + '\')"><div style="flex:1"><div style="font-weight:600">🏗️ ' + escHtml(x.nom) + ' <span class="badge ' + (x.statut === 'Terminé' ? 't' : 'p') + '">' + escHtml(x.statut) + '</span></div><div style="font-size:12px;color:var(--texte-s)">' + escHtml(x.type) + '</div></div></div>'; }).join('')
       : '<div style="color:#5F5E5A;font-style:italic;font-size:13px;max-width:600px;margin:0 auto 16px;padding:0 10px">Aucun chantier.</div>');
 }
@@ -4402,9 +4409,23 @@ function sauvegarderNotes() {
   showToast('Notes enregistrées !');
 }
 
+// Contrats vus par les ouvriers et apprentis : liste et fiches en lecture seule (sans prix, sans devis)
+var CONTRATS_EQ = null;
+function chargerContratsEquipe() {
+  return Promise.all([lireRest('clients_contrats?select=*'), lireRest('contrats_interventions?select=*')])
+    .then(function(r) { CONTRATS_EQ = { clients: r[0] || [], ivs: _parseInterventions(r[1] || []), le: Date.now() }; });
+}
 function ouvrirContrats() {
   var container = document.getElementById('contenuContrats');
   var tri = document.getElementById('triContrats').value;
+  var emp = estEmploye();
+  if (emp && (!CONTRATS_EQ || Date.now() - CONTRATS_EQ.le > 120000)) {
+    container.innerHTML = '<div class="loading">Chargement…</div>';
+    document.getElementById('overlayContrats').classList.add('open');
+    chargerContratsEquipe().then(ouvrirContrats).catch(function() { container.innerHTML = '<p style="color:var(--texte-s);text-align:center;padding:20px;">Liste indisponible pour le moment (réseau ou accès).</p>'; });
+    return;
+  }
+  var srcIvs = emp ? CONTRATS_EQ.ivs : DB.interventions;
 
   var purger = function(s) {
     return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
@@ -4414,14 +4435,13 @@ function ouvrirContrats() {
   // On prépare une liste {client, derniere} sans modifier les objets clients
   // (sinon les champs temporaires partiraient dans Supabase)
   var anneeEnCours = String(new Date().getFullYear());
-  var liste = DB.clients
-    .filter(function(c) { return c.entretien === true || c.entretien === 'true'; })
+  var liste = (emp ? CONTRATS_EQ.clients : DB.clients.filter(function(c) { return c.entretien === true || c.entretien === 'true'; }))
     .map(function(c) {
-      var ivs = DB.interventions
+      var ivs = srcIvs
         .filter(function(iv) { return iv.clientId === c.id && iv.date; })
         .sort(function(a, b) { return b.date.localeCompare(a.date); });
       var prevu = parseFloat(c.heures_contrat) || 0;
-      var fait = heuresClientDepuis(c.id, anneeEnCours + '-01-01', anneeEnCours + '-12-31');
+      var fait = ivs.filter(function(iv) { return iv.date >= anneeEnCours + '-01-01' && iv.date <= anneeEnCours + '-12-31'; }).reduce(function(s, iv) { return s + heuresA2(iv); }, 0);
       return { c: c, derniere: ivs[0] || null, prevu: prevu, fait: fait, pct: prevu ? fait / prevu : -1 };
     });
 
@@ -4446,11 +4466,31 @@ function ouvrirContrats() {
       var infoDerniere = derniere
         ? '📅 ' + fmtFr(derniere.date) + ' — ' + (derniere.taches && derniere.taches.length ? derniere.taches.join(', ') : '—')
         : 'Aucune intervention';
-      return '<div class="iv-item" style="max-width:100%;margin:0" onclick="fermerContrats();afficherFiche(\'' + c.id + '\')"><div style="flex:1"><div style="font-weight:600">' + c.nom + (c.prenom ? ' ' + c.prenom : '') + '</div><div style="font-size:12px;color:var(--texte-s);margin-top:3px">' + infoDerniere + '</div>'
+      return '<div class="iv-item" style="max-width:100%;margin:0" onclick="fermerContrats();' + (emp ? 'afficherFicheEquipe' : 'afficherFiche') + '(\'' + c.id + '\')"><div style="flex:1"><div style="font-weight:600">' + c.nom + (c.prenom ? ' ' + c.prenom : '') + '</div><div style="font-size:12px;color:var(--texte-s);margin-top:3px">' + infoDerniere + '</div>'
         + (e.prevu ? barreConso(e.fait, e.prevu) : '<div style="font-size:11px;color:var(--texte-s);margin-top:4px">' + fmtH(e.fait) + ' à 2 en ' + anneeEnCours + ' · heures du contrat non renseignées</div>') + '</div></div>';
     }).join('');
   }
   document.getElementById('overlayContrats').classList.add('open');
+}
+function afficherFicheEquipe(id) {
+  var c0 = CONTRATS_EQ && CONTRATS_EQ.clients.find(function(x) { return x.id === id; });
+  if (!c0) return;
+  var c = Object.assign({}, c0, { entretien: 'true' });
+  var ivs = CONTRATS_EQ.ivs.filter(function(iv) { return iv.clientId === id && iv.date; }).sort(function(a, b) { return b.date.localeCompare(a.date); });
+  var corps = corpsFiche(c, ivs, true);
+  showPage('fil');
+  chCourant = null;
+  document.getElementById('vueListeFils').style.display = 'none';
+  var v = document.getElementById('vueFil'); v.style.display = 'block';
+  var tel = String(c.tel || '').trim();
+  v.innerHTML = '<button class="back-btn" onclick="afficherListeFils();ouvrirContrats()">← Retour aux contrats</button>'
+    + '<div class="fiche-header" style="max-width:600px;margin:0 auto 16px auto"><div class="fiche-init">' + escHtml(corps.init) + '</div><div style="flex:1">'
+    + '<div style="font-size:18px;font-weight:600">' + escHtml(nomClient(c)) + '</div>'
+    + '<div style="font-size:12px;color:var(--brun);font-weight:600;margin-top:2px">🌿 Contrat d\'entretien</div>'
+    + (tel ? '<div style="margin-top:8px"><a href="tel:' + escAttr(tel.replace(/[^0-9+]/g, '')) + '" style="color:var(--vert);font-weight:600;text-decoration:none">📞 ' + escHtml(tel) + '</a></div>' : '')
+    + (c.adresse ? '<div style="margin-top:8px;font-size:13px;font-weight:500">📍 ' + escHtml(c.adresse) + '</div><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.adresse) + '" target="_blank" class="btn btn-sm" style="margin-top:6px;display:inline-block;text-decoration:none">🗺️ Ouvrir la carte</a>' : '')
+    + '</div></div>' + corps.stats + corps.devis + corps.iv;
+  window.scrollTo(0, 0);
 }
 // Heures passées chez le client depuis la date du devis, comparées aux heures prévues
 function consoDevis(c, d) {
