@@ -379,6 +379,10 @@ body.mode-employe .reserve-cogerant { display:none !important; }
 @media (max-width: 640px) { .ld-chiffres { grid-template-columns: 1fr 1fr 1fr; } .ld-total { text-align:left; } .ld-suppr { justify-self:end; }
   .nav-tabs { overflow-x:auto; scrollbar-width:none; } .nav-tabs::-webkit-scrollbar { display:none; } .nav-tab { flex:1 0 auto !important; padding:10px 7px !important; font-size:12.5px !important; } }
 .ch-recherche { display:flex; gap:8px; max-width:760px; margin:0 auto; }
+.ch-outils { display:flex; gap:6px; flex-wrap:wrap; max-width:760px; margin:8px auto 0; }
+.ch-outils .btn { white-space:nowrap; padding:7px 10px; font-size:12px; }
+.tk-groupe { font-weight:700; color:var(--vert); margin:14px 0 4px; cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
+.tk-groupe span { font-weight:400; font-size:12px; color:var(--texte-s); }
 .ch-recherche .search-input { flex:1; font-size:15px; padding:9px 12px; }
 .ch-chips { display:flex; gap:6px; overflow-x:auto; padding:10px 0; max-width:760px; margin:0 auto; scrollbar-width:none; }
 .ch-chips::-webkit-scrollbar { display:none; }
@@ -619,8 +623,6 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
 <div class="page" id="page-clients">
   <div id="vueClients">
     <div class="toolbar">
-      <button class="btn btn-sm" onclick="ouvrirListeDevisAcceptes()" style="background: var(--vert-c); color: var(--vert); border-color: var(--vert); white-space: nowrap; padding: 7px 10px; font-size: 12px;">📋 Devis acceptés</button>
-      <button class="btn btn-sm" onclick="ouvrirContrats()" style="background: var(--brun-c); color: var(--brun); border-color: var(--brun); white-space: nowrap; padding: 7px 10px; font-size: 12px;">🌿 Contrats</button>
       <input type="text" class="search-input" placeholder="🔍 Rechercher..." id="searchClients" oninput="filtrerClients()" style="max-width:180px">
       <button class="btn btn-vert" onclick="ouvrirModalClient()">+ Fiche </button>
     </div>
@@ -634,6 +636,11 @@ body:not(.compte-nico) .reserve-nico { display:none !important; }
   <div id="vueListeFils">
     <div class="ch-recherche"><input type="text" class="search-input" id="rechercheFil" placeholder="Chercher un chantier" oninput="dessinerListeFils()">
       <button class="btn btn-vert reserve-cogerant" onclick="editerChantier()">Nouveau</button></div>
+    <div class="ch-outils">
+      <button class="btn btn-sm" onclick="ouvrirTachesAFaire()" style="background:#FFF4E0;color:#A0620B;border-color:#E3B56A">☑️ Tâches à faire</button>
+      <button class="btn btn-sm reserve-cogerant" onclick="ouvrirListeDevisAcceptes()" style="background: var(--vert-c); color: var(--vert); border-color: var(--vert);">📋 Devis acceptés</button>
+      <button class="btn btn-sm reserve-cogerant" onclick="ouvrirContrats()" style="background: var(--brun-c); color: var(--brun); border-color: var(--brun);">🌿 Contrats</button>
+    </div>
     <div class="ch-chips" id="chipsStatutCh"></div>
     <div class="ch-tri" id="triCh"></div>
     <div id="listeFils"></div>
@@ -4441,6 +4448,15 @@ function consoDevis(c, d) {
 function ouvrirListeDevisAcceptes() {
   var container = document.getElementById('contenuListeDevis');
   var totalTrouve = 0; var html = '';
+  (DB.devis || []).filter(function(d) { return d.statut === 'accepte'; })
+    .sort(function(a, b) { return String(b.accepte_le || b.date_devis || '').localeCompare(String(a.accepte_le || a.date_devis || '')); })
+    .forEach(function(d) {
+      totalTrouve++;
+      var cl = clientDe(d.client_id), prog = creneauxDuDevis(d.id).length;
+      html += '<div class="iv-item" style="border-left: 4px solid var(--vert-m); margin:0;" onclick="fermerListeDevis(); ouvrirDevis(\'' + d.id + '\')"><div style="flex:1"><div style="font-size:12px; color:var(--vert); font-weight:700; margin-bottom:2px;">' + escHtml(nomClient(cl)) + '</div>'
+        + '<div style="font-weight:600;">' + escHtml(d.numero || 'Devis') + (d.objet ? ' : ' + escHtml(d.objet) : '') + '</div>'
+        + '<div style="font-size:12px;color:var(--texte-s);margin-top:3px">' + euros(totauxDevis(d).ht) + ' HT' + (d.accepte_le ? ' · accepté le ' + fmtFr(d.accepte_le) : '') + ' · ' + (prog ? '📅 programmé' : '<b style="color:var(--brun)">à programmer</b>') + '</div></div></div>';
+    });
   DB.clients.forEach(function(c) {
     if (c.devis && c.devis.length > 0) {
       c.devis.forEach(function(d) {
@@ -4453,6 +4469,42 @@ function ouvrirListeDevisAcceptes() {
   });
   container.innerHTML = totalTrouve > 0 ? html : '<p style="text-align:center; color:var(--texte-s); padding:20px;">Aucun devis accepté pour le moment.</p>';
   document.getElementById('overlayListeDevis').classList.add('open');
+}
+
+// Toutes les tâches pas encore cochées, rangées par chantier
+function ouvrirTachesAFaire() {
+  modalCh('<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Tâches à faire</h3><button class="btn" onclick="fermerModalCh()">Fermer</button></div><div id="tkTout" style="margin-top:6px"><div class="loading">Chargement…</div></div>');
+  lireRest('taches?fait=eq.false&select=*&order=cree_le.asc').then(function(L) {
+    tachesAFaire = (L || []).filter(function(t) { return chantierDe(t.chantier_id); });
+    dessinerTachesAFaire();
+  }).catch(function() { var el = document.getElementById('tkTout'); if (el) el.innerHTML = '<p class="ch-sous">Pas de réseau : réessayez plus tard.</p>'; });
+}
+var tachesAFaire = [];
+function dessinerTachesAFaire() {
+  var el = document.getElementById('tkTout'); if (!el) return;
+  var auj = fmt(new Date()), groupes = {};
+  tachesAFaire.forEach(function(t) { (groupes[t.chantier_id] = groupes[t.chantier_id] || []).push(t); });
+  var ids = Object.keys(groupes).sort(function(a, b) { return chantierDe(a).nom.localeCompare(chantierDe(b).nom, 'fr'); });
+  if (!ids.length) { el.innerHTML = '<p class="ch-sous" style="margin-top:12px">Tout est fait 👍 Aucune tâche en attente.</p>'; return; }
+  el.innerHTML = ids.map(function(cid) {
+    var ch = chantierDe(cid), L = groupes[cid].sort(function(a, b) { return (a.echeance || '9') < (b.echeance || '9') ? -1 : 1; });
+    return '<div class="tk-groupe" onclick="allerTachesChantier(\'' + cid + '\')">' + escHtml(ch.nom) + '<span>' + L.length + ' tâche' + (L.length > 1 ? 's' : '') + ' ›</span></div>'
+      + L.map(function(t) {
+        var retard = t.echeance && t.echeance < auj;
+        return '<div class="tk"><input type="checkbox" onchange="cocherTacheAFaire(\'' + t.id + '\')" aria-label="Terminée"><div><b>' + escHtml(t.texte) + '</b><div class="ch-sous">' + [t.qui && escHtml(nomPers(t.qui)), t.echeance && '<span class="' + (retard ? 'retard' : '') + '">' + (retard ? 'En retard, ' : '') + fmtCourt(t.echeance) + '</span>'].filter(Boolean).join(' · ') + '</div></div></div>';
+      }).join('');
+  }).join('');
+}
+function cocherTacheAFaire(id) {
+  var t = tachesAFaire.find(function(x) { return x.id === id; }); if (!t) return;
+  executer({ cle: 'taches:' + t.id, methode: 'POST', chemin: 'taches', corps: [{ id: t.id, chantier_id: t.chantier_id, texte: t.texte, qui: t.qui || null, echeance: t.echeance || null, fait: true }] });
+  tachesAFaire = tachesAFaire.filter(function(x) { return x.id !== id; });
+  showToast('Tâche terminée ✔');
+  setTimeout(dessinerTachesAFaire, 250);
+}
+function allerTachesChantier(cid) {
+  fermerModalCh(); ouvrirChantier(cid);
+  chOnglet = 'taches'; dessinerOngletsCh();
 }
 
 function fermerListeDevis() { document.getElementById('overlayListeDevis').classList.remove('open'); }
